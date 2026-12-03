@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Каталог</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  --bg:var(--tg-theme-bg-color,#fff);
+  --text:var(--tg-theme-text-color,#1c1c1e);
+  --hint:var(--tg-theme-hint-color,#8e8e93);
+  --card:var(--tg-theme-secondary-bg-color,#f2f2f7);
+  --btn:var(--tg-theme-button-color,#2481cc);
+  --btntext:var(--tg-theme-button-text-color,#fff);
+}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);padding:12px 12px 90px}
+h1{font-size:22px;margin:4px 4px 12px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:0 4px 12px}
+.tabs button{flex:none;border:0;border-radius:18px;padding:8px 14px;font-size:14px;background:var(--card);color:var(--text)}
+.tabs button.on{background:var(--btn);color:var(--btntext)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.item{background:var(--card);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.pic{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:56px;background:rgba(127,127,127,.12)}
+.pic img{width:100%;height:100%;object-fit:cover}
+.info{padding:10px;display:flex;flex-direction:column;gap:4px;flex:1}
+.name{font-size:14px;line-height:1.25}
+.desc{font-size:12px;color:var(--hint);line-height:1.3}
+.price{font-weight:700;margin-top:auto;padding-top:4px}
+.add{border:0;border-radius:10px;padding:9px;font-size:14px;background:var(--btn);color:var(--btntext);margin-top:6px;width:100%}
+.qty{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+.qty button{border:0;width:38px;height:36px;border-radius:10px;font-size:20px;background:var(--btn);color:var(--btntext)}
+.qty span{font-weight:700}
+</style>
+</head>
+<body>
+<h1 id="shop"></h1>
+<div class="tabs" id="tabs"></div>
+<div class="grid" id="grid"></div>
+
+<script>
+/* ====== НАСТРОЙКИ: меняйте только этот блок ====== */
+const SHOP_NAME = "ASTERYX SHOP";
+const MANAGER = "boxime";   // ваш username в Telegram без @ — сюда придут заказы
+const CURRENCY = "₽";
+const CAT = "Звёзды Telegram";
+const PRODUCTS = [
+  {id:1, name:"Telegram Stars 50⭐️",  desc:"", price:90,  cat:CAT, emoji:"⭐", img:"https://i.ibb.co/RGVsVQ6x/IMG-4955.png"},
+  {id:2, name:"Telegram Stars 75⭐️",  desc:"", price:120, cat:CAT, emoji:"⭐", img:"https://i.ibb.co/5Xg6hyXk/0-A17715-F-E4-DB-444-E-8031-0547-EA1-B6046.png"},
+  {id:3, name:"Telegram Stars 100⭐️", desc:"", price:169, cat:CAT, emoji:"⭐", img:"https://i.ibb.co/NgCwyBFP/IMG-4956.png"},
+  {id:4, name:"Telegram Stars 150⭐️", desc:"", price:220, cat:CAT, emoji:"⭐", img:"https://i.ibb.co/VYCxQJjH/IMG-4998.png"}
+];
+/* Фото: вставьте ссылку в img (https://...), иначе покажется emoji */
+/* ================================================= */
+
+const tg = window.Telegram.WebApp;
+tg.ready(); tg.expand();
+document.title = SHOP_NAME;
+document.getElementById("shop").textContent = SHOP_NAME;
+
+const cart = {};
+let cat = "Все";
+const cats = ["Все", ...new Set(PRODUCTS.map(p => p.cat))];
+const fmt = n => n.toLocaleString("ru-RU") + " " + CURRENCY;
+
+function drawTabs(){
+  const t = document.getElementById("tabs");
+  t.innerHTML = "";
+  if (cats.length <= 2) { t.style.display = "none"; return; }
+  cats.forEach(c => {
+    const b = document.createElement("button");
+    b.textContent = c;
+    if (c === cat) b.className = "on";
+    b.onclick = () => { cat = c; drawTabs(); drawGrid(); };
+    t.appendChild(b);
+  });
+}
+
+function drawGrid(){
+  const g = document.getElementById("grid");
+  g.innerHTML = "";
+  PRODUCTS.filter(p => cat === "Все" || p.cat === cat).forEach(p => {
+    const n = cart[p.id] || 0;
+    const el = document.createElement("div");
+    el.className = "item";
+    el.innerHTML =
+      '<div class="pic">' + (p.img ? '<img src="' + p.img + '" alt="" loading="lazy">' : p.emoji) + '</div>' +
+      '<div class="info"><div class="name">' + p.name + '</div>' +
+      (p.desc ? '<div class="desc">' + p.desc + '</div>' : '') +
+      '<div class="price">' + fmt(p.price) + '</div>' +
+      (n
+        ? '<div class="qty"><button data-d="-1">−</button><span>' + n + '</span><button data-d="1">+</button></div>'
+        : '<button class="add" data-d="1">В корзину</button>') +
+      '</div>';
+    el.querySelectorAll("button").forEach(b => b.onclick = () => change(p.id, +b.dataset.d));
+    g.appendChild(el);
+  });
+}
+
+function change(id, d){
+  cart[id] = Math.max(0, (cart[id] || 0) + d);
+  if (!cart[id]) delete cart[id];
+  tg.HapticFeedback && tg.HapticFeedback.selectionChanged();
+  drawGrid(); updateButton();
+}
+
+function total(){
+  return PRODUCTS.reduce((s, p) => s + (cart[p.id] || 0) * p.price, 0);
+}
+
+function updateButton(){
+  const t = total();
+  if (t > 0){
+    tg.MainButton.setText("Оформить заказ · " + fmt(t));
+    tg.MainButton.show();
+  } else {
+    tg.MainButton.hide();
+  }
+}
+
+tg.MainButton.onClick(() => {
+  const lines = PRODUCTS.filter(p => cart[p.id])
+    .map(p => "• " + p.name + " × " + cart[p.id] + " = " + fmt(p.price * cart[p.id]));
+  const text = "Здравствуйте! Хочу заказать:\n" + lines.join("\n") + "\nИтого: " + fmt(total());
+  tg.openTelegramLink("https://t.me/" + MANAGER + "?text=" + encodeURIComponent(text));
+});
+
+drawTabs(); drawGrid();
+</script>
+</body>
+</html>
