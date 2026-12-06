@@ -69,10 +69,17 @@
    ]
   }
  ],
- "ad": {
-  "on": false,
-  "title": "RubUp",
-  "text": "Бонус при пополнении",
-  "img": "https://ibb.co/DDPwGTvw"
- }
+ "banners": [
+  {
+   "img": "https://ibb.co/DDPwGTvw",
+   "title": "RubUp",
+   "text": "Бонус при пополнении"
+  },
+  {
+   "img": "https://ibb.co/V0dC0C7t",
+   "title": "RubUp",
+   "text": "Подарки можно улучшить в RubUp",
+   "url": "@rubup"
+  }
+ ]
 }
