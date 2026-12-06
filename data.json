@@ -12,13 +12,6 @@
  ],
  "reviews": [
   {
-   "product": 1,
-   "name": "@boxime",
-   "rating": 5,
-   "text": "Товар выдан",
-   "date": "06.12.2026"
-  },
-  {
    "product": 2,
    "name": "@dtiev",
    "rating": 1,
