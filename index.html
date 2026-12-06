@@ -49,6 +49,12 @@ h1{font-size:22px;margin:4px 4px 12px}
 .req .note{font-size:12px;color:var(--hint);line-height:1.35;margin-top:10px}
 .hidden{display:none}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;padding:9px 16px;border-radius:12px;font-size:14px;z-index:10}
+.box .about{font-size:14px;color:var(--text);line-height:1.4;margin:8px 0 12px;white-space:pre-line}
+.rate{font-size:14px;color:#f5a623}
+.rvh{display:flex;justify-content:space-between;gap:10px}
+.rvh span{color:#f5a623;white-space:nowrap}
+.rvd{font-size:12px;color:var(--hint);margin-top:6px}
+.pic,.name{cursor:pointer}
 </style>
 </head>
 <body>
@@ -76,6 +82,8 @@ h1{font-size:22px;margin:4px 4px 12px}
     <button class="link" id="goSupport"></button>
   </div>
 </div>
+
+<div id="detail" class="hidden"></div>
 
 <div id="checkout" class="hidden">
   <div class="box">
@@ -108,6 +116,16 @@ const PRODUCTS = [
   {id:4, name:"Telegram Stars 150⭐️", desc:"", price:220, cat:CAT, emoji:"⭐", img:"https://i.ibb.co/VYCxQJjH/IMG-4998.png"}
 ];
 /* Фото: вставьте ссылку в img (https://...), иначе покажется emoji */
+
+/* Описание товара. Своё описание для одного товара: добавьте в его строку about:"текст" */
+const DEFAULT_ABOUT = "Звёзды Telegram — внутренняя валюта мессенджера. Ими оплачивают цифровые товары, подарки и подписки в ботах и мини-приложениях, а также поддерживают авторов.";
+
+/* Отзывы. Добавляйте только настоящие отзывы клиентов.
+   product: номер товара (id) или 0, чтобы показать отзыв у всех товаров.
+   Пример (уберите // в начале строки и подставьте настоящий отзыв):
+   // {product:0, name:"Имя клиента", rating:5, text:"Текст отзыва", date:"12.12.2026"}, */
+const REVIEWS = [
+];
 /* ================================================= */
 
 const PAY = [
@@ -164,11 +182,13 @@ function setView(v){
   view = v;
   $("catalog").classList.toggle("hidden", v !== "catalog");
   $("contacts").classList.toggle("hidden", v !== "contacts");
+  $("detail").classList.toggle("hidden", v !== "detail");
   $("checkout").classList.toggle("hidden", v !== "checkout");
-  $("nav").classList.toggle("hidden", v === "checkout");
+  $("nav").classList.toggle("hidden", v === "checkout" || v === "detail");
   $("navCat").className = v === "catalog" ? "on" : "";
   $("navContacts").className = v === "contacts" ? "on" : "";
   if (v === "checkout"){ drawCheckout(); tg.BackButton.show(); }
+  else if (v === "detail"){ tg.BackButton.show(); }
   else tg.BackButton.hide();
   updateButton();
   window.scrollTo(0, 0);
@@ -204,6 +224,8 @@ function drawGrid(){
         : '<button class="add" data-d="1">В корзину</button>') +
       '</div>';
     el.querySelectorAll("button").forEach(b => b.onclick = () => change(p.id, +b.dataset.d));
+    el.querySelector(".pic").onclick = () => openDetail(p.id);
+    el.querySelector(".name").onclick = () => openDetail(p.id);
     g.appendChild(el);
   });
 }
@@ -212,11 +234,56 @@ function change(id, d){
   cart[id] = Math.max(0, (cart[id] || 0) + d);
   if (!cart[id]) delete cart[id];
   tg.HapticFeedback && tg.HapticFeedback.selectionChanged();
-  drawGrid(); updateButton();
+  drawGrid(); if (view === "detail") drawDetail(); updateButton();
 }
 
 function total(){
   return PRODUCTS.reduce((s, p) => s + (cart[p.id] || 0) * p.price, 0);
+}
+
+let cur = null;
+function esc(s){
+  return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+}
+function stars(n){ return "★".repeat(n) + "☆".repeat(5 - n); }
+
+function openDetail(id){
+  cur = id;
+  setView("detail");
+  drawDetail();
+}
+
+function drawDetail(){
+  const p = PRODUCTS.find(x => x.id === cur);
+  if (!p) return;
+  const n = cart[p.id] || 0;
+  const rv = REVIEWS.filter(r => !r.product || r.product === p.id);
+  const avg = rv.length ? rv.reduce((s, r) => s + r.rating, 0) / rv.length : 0;
+  let h = '<div class="box" style="padding:0;overflow:hidden"><div class="pic">' +
+    (p.img ? '<img src="' + p.img + '" alt="">' : p.emoji) + '</div></div>';
+  h += '<div class="box"><h2>' + p.name + '</h2>' +
+    '<div class="price" style="padding:2px 0 0">' + fmt(p.price) + '</div>' +
+    (rv.length ? '<div class="rate" style="margin-top:4px">' + stars(Math.round(avg)) + ' ' + avg.toFixed(1) + ' · отзывов: ' + rv.length + '</div>' : '') +
+    '<div class="about">' + esc(p.about || DEFAULT_ABOUT) + '</div>' +
+    (n
+      ? '<div class="qty"><button data-d="-1">−</button><span>' + n + '</span><button data-d="1">+</button></div>'
+      : '<button class="add" data-d="1" style="margin-top:0">В корзину</button>') +
+    '</div>';
+  h += '<div class="label">Отзывы</div>';
+  h += '<button class="link" id="writeRv" style="margin-bottom:10px">Оставить отзыв</button>';
+  if (rv.length){
+    rv.forEach(r => {
+      h += '<div class="box"><div class="rvh"><b>' + esc(r.name) + '</b><span>' + stars(r.rating) + '</span></div>' +
+        '<div class="about" style="margin-bottom:0">' + esc(r.text) + '</div>' +
+        (r.date ? '<div class="rvd">' + esc(r.date) + '</div>' : '') + '</div>';
+    });
+  } else {
+    h += '<div class="box"><p style="margin:0">Отзывов пока нет. Станьте первым.</p></div>';
+  }
+  const d = $("detail");
+  d.innerHTML = h;
+  d.querySelectorAll("button[data-d]").forEach(b => b.onclick = () => change(p.id, +b.dataset.d));
+  $("writeRv").onclick = () => openChat(ORDER_TO, "Отзыв о товаре «" + p.name + "»:\n");
 }
 
 function drawCheckout(){
@@ -263,7 +330,7 @@ function drawReq(){
 }
 
 function updateButton(){
-  if (view === "catalog" && total() > 0){
+  if ((view === "catalog" || view === "detail") && total() > 0){
     tg.MainButton.setText("Оформить заказ · " + fmt(total()));
     tg.MainButton.show();
   } else if (view === "checkout"){
@@ -287,7 +354,7 @@ function sendOrder(){
 }
 
 tg.MainButton.onClick(() => {
-  if (view === "catalog" && total() > 0) setView("checkout");
+  if ((view === "catalog" || view === "detail") && total() > 0) setView("checkout");
   else if (view === "checkout") sendOrder();
 });
 tg.BackButton.onClick(() => setView("catalog"));
