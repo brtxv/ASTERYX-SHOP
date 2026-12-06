@@ -6,7 +6,7 @@
 <title>ASTERYX SHOP</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{--bg:#0b0d1f;--sf:#151934;--sf2:#1d2247;--tx:#f2f3ff;--mu:#8f95c4;--ac:linear-gradient(135deg,#7c5cff,#29d3ff);--gold:#ffc94d;--gr:#2ecc71;--bl:#4c8dff}
+:root{--bg:#0b0d1f;--sf:#151934;--sf2:#1d2247;--tx:#f2f3ff;--mu:#8f95c4;--ac:linear-gradient(135deg,#7c5cff,#29d3ff);--gold:#ffc94d;--gr:#2ecc71;--bl:#4c8dff;--rd:#ff5d73}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:radial-gradient(900px 400px at 85% -5%,#2a1f6b55,transparent),var(--bg);color:var(--tx);padding:14px 12px 150px;min-height:100vh}
 button{font-family:inherit;cursor:pointer}
@@ -14,12 +14,13 @@ h1{font-size:24px;margin:2px 4px 14px;background:var(--ac);-webkit-background-cl
 h2{font-size:17px;margin:0 0 8px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .card{background:var(--sf);border:1px solid #ffffff12;border-radius:16px;padding:12px;margin-bottom:10px}
-.item{background:var(--sf);border:1px solid #ffffff12;border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.item{position:relative;background:var(--sf);border:1px solid #ffffff12;border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
 .pic{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:56px;background:var(--sf2)}
 .pic img{width:100%;height:100%;object-fit:cover}
 .info{padding:10px;display:flex;flex-direction:column;gap:4px;flex:1}
 .name{font-size:14px;line-height:1.25}
 .price{font-weight:700;color:var(--gold)}
+.old{color:var(--mu);font-weight:400;font-size:12px;margin-right:4px}
 .sub{font-size:12px;color:var(--mu);line-height:1.35}
 .btn{border:0;border-radius:12px;padding:11px;font-size:15px;font-weight:600;background:var(--ac);color:#fff;width:100%}
 .btn.alt{background:var(--sf2);color:var(--tx)}
@@ -33,7 +34,7 @@ h2{font-size:17px;margin:0 0 8px}
 .score{display:flex;gap:6px;margin:8px 0}
 .score button{flex:1;border:1px solid #ffffff1c;border-radius:10px;padding:10px 0;font-size:16px;font-weight:700;background:var(--sf2);color:var(--tx)}
 .score button.on{background:var(--ac);border-color:transparent}
-.hero{aspect-ratio:1.2;border-radius:16px;overflow:hidden;margin-bottom:10px}
+.hero{position:relative;aspect-ratio:1.2;border-radius:16px;overflow:hidden;margin-bottom:10px}
 .hero .pic{height:100%;aspect-ratio:auto}
 .back{border:0;background:none;color:var(--mu);font-size:15px;padding:4px 2px 10px}
 .ava{width:64px;height:64px;border-radius:50%;background:var(--ac);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;overflow:hidden}
@@ -43,6 +44,23 @@ h2{font-size:17px;margin:0 0 8px}
 .nav button b{font-size:19px;font-weight:400}.nav button.on{color:#fff}.nav button.on b{filter:drop-shadow(0 0 6px #7c5cff)}
 .empty{text-align:center;color:var(--mu);padding:30px 10px;font-size:14px}
 .gap{display:flex;flex-direction:column;gap:8px}
+.inp{width:100%;border:1px solid #ffffff1c;border-radius:12px;padding:11px 12px;font-size:16px;background:var(--sf);color:var(--tx);outline:0;font-family:inherit}
+.tools{display:flex;gap:8px;margin-bottom:10px}.tools .inp:last-child{width:46%}
+.chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px}
+.chips button{flex:none;border:1px solid #ffffff1c;border-radius:14px;padding:7px 13px;font-size:13px;background:var(--sf);color:var(--mu)}
+.chips button.on{background:var(--ac);color:#fff;border-color:transparent}
+.fav{position:absolute;top:6px;right:6px;width:34px;height:34px;border:0;border-radius:50%;background:#0b0d1fb3;color:#fff;font-size:18px;z-index:2}
+.fav.on{color:var(--rd)}
+.badges{position:absolute;top:8px;left:8px;display:flex;flex-direction:column;gap:4px;z-index:2}
+.badges span{font-size:11px;font-weight:800;padding:3px 8px;border-radius:9px;color:#fff;background:var(--rd)}
+.badges span.h{background:#ff9f43}
+.lk{color:var(--bl);font-weight:700}
+details{border-top:1px solid #ffffff12;padding:10px 0}details:first-of-type{border:0}
+summary{font-size:14px;font-weight:600;cursor:pointer}
+details div,.tx{font-size:14px;line-height:1.5;color:var(--mu);margin-top:6px}
+.tx li{margin-left:18px;margin-bottom:6px}
+textarea.inp{min-height:80px;resize:vertical}
+.adm .inp{margin-bottom:8px}.adm label{font-size:13px;color:var(--mu);display:flex;align-items:center;gap:8px;margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -53,17 +71,23 @@ h2{font-size:17px;margin:0 0 8px}
 const SHOP_NAME = "ASTERYX SHOP";
 const OWNER = "boxime";              // сюда приходят заказы
 const MANAGER = "asteryx_help";      // менеджер
+const ADMINS = ["boxime"];          // ники админов (без @, строчными)
 const SUPPORT = "asteryx_support";   // помощник и заявки продавцов
 const CURRENCY = "₽";
 const CAT = "Звёзды Telegram";
-/* seller: ник продавца без @ (если не указан — товар магазина) */
+/* Поля товара (необязательные):
+   seller:"ник"  — продавец без @ (нет поля = товар магазина)
+   old:120       — старая цена, покажется зачёркнутой + значок скидки
+   hit:true      — значок «Хит»
+   about:"текст" — своё описание */
 const PRODUCTS = [
   {id:1, name:"Telegram Stars 50⭐️",  price:90,  cat:CAT, emoji:"⭐", img:"https://i.ibb.co/RGVsVQ6x/IMG-4955.png"},
   {id:2, name:"Telegram Stars 75⭐️",  price:120, cat:CAT, emoji:"⭐", img:"https://i.ibb.co/5Xg6hyXk/0-A17715-F-E4-DB-444-E-8031-0547-EA1-B6046.png"},
   {id:3, name:"Telegram Stars 100⭐️", price:169, cat:CAT, emoji:"⭐", img:"https://i.ibb.co/NgCwyBFP/IMG-4956.png"},
   {id:4, name:"Telegram Stars 150⭐️", price:220, cat:CAT, emoji:"⭐", img:"https://i.ibb.co/VYCxQJjH/IMG-4998.png"}
 ];
-/* Описание: своё для товара — about:"текст" в его строке */
+/* О продавцах: ключ — ник без @. Пример: SELLERS = {"nick":{about:"О продавце"}} */
+const SELLERS = {};
 const DEFAULT_ABOUT = "Звёзды Telegram — внутренняя валюта мессенджера. Ими оплачивают цифровые товары, подарки и подписки в ботах и мини-приложениях, а также поддерживают авторов.";
 /* Отзывы (только настоящие). product: id товара или 0 для всех.
    Пример: {product:1, name:"Имя", rating:5, text:"Текст", date:"12.12.2026"}, */
@@ -72,6 +96,17 @@ const REVIEWS = [
 /* Выполненные заказы: впишите номера из сообщений клиентов, например "A1B2C" */
 const DONE_ORDERS = [
 ];
+/* Раздел «Инфо»: правьте тексты под себя */
+const HOW = ["Выберите товар в каталоге и добавьте в корзину.","Нажмите «Оформить заказ» — откроется чат с магазином с готовым текстом заказа.","Отправьте сообщение и дождитесь ответа. Оплата и получение согласуются в чате.","После выполнения заказ получит статус «Выполнено», и вы сможете оставить оценку."];
+const FAQ = [
+["Как получить товар?","После подтверждения оплаты в чате продавец передаёт товар. Следите за сообщениями в Telegram."],
+["Почему заказ «В процессе»?","Статус меняется вручную после выдачи товара, это может занять время."],
+["Что делать, если возникла проблема?","Напишите в чат поддержки (кнопка ниже) и укажите номер заказа из раздела «Заказы»."],
+["Как оставить оценку?","Оценка доступна после того, как заказ получил статус «Выполнено»."],
+["Как работает промокод?","Введите его в каталоге — он добавится в текст заказа, и менеджер применит скидку при проверке."],
+["Как стать продавцом?","Нажмите «Продать свой товар» в профиле или в этом разделе."]];
+const RULES = ["Продаются только цифровые товары и услуги, не нарушающие правила Telegram и законы.","Запрещены обман, поддельные отзывы и подмена товара.","Все споры решаются через поддержку, номер заказа обязателен.","Площадка вправе снять товар или закрыть продавцу доступ за нарушения."];
+const SELLER_TERMS = ["Заявка подаётся через «Продать свой товар»; площадка проверяет продавца и товар.","Продавец отвечает за описание, цену и своевременную выдачу товара.","В будущем площадка введёт комиссию с продаж. Размер и дату вступления мы сообщим заранее."];
 /* ================================================= */
 
 const tg = window.Telegram.WebApp;
@@ -81,17 +116,27 @@ const $ = id => document.getElementById(id);
 const fmt = n => n.toLocaleString("ru-RU") + " " + CURRENCY;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const user = (tg.initDataUnsafe && tg.initDataUnsafe.user) || {};
+const isAdmin = !!(user.username && ADMINS.includes(user.username.toLowerCase()));
 const cart = {};
-let view = "catalog", cur = null, pick = 0;
+let view = "catalog", cur = null, pick = 0, q = "", sort = "def", cf = "all", favOnly = false, promo = "";
 
-function load(){ try{ return JSON.parse(localStorage.getItem("orders") || "[]"); }catch(e){ return []; } }
-function save(o){ try{ localStorage.setItem("orders", JSON.stringify(o)); }catch(e){} }
+function load(k){ try{ return JSON.parse(localStorage.getItem(k || "orders") || "[]"); }catch(e){ return []; } }
+function save(o, k){ try{ localStorage.setItem(k || "orders", JSON.stringify(o)); }catch(e){} }
+let favs = load("favs");
+const isFav = id => favs.includes(id);
+function toggleFav(id){ favs = isFav(id) ? favs.filter(x => x !== id) : favs.concat(id); save(favs, "favs"); tg.HapticFeedback && tg.HapticFeedback.selectionChanged(); render(); }
 function chat(u, t){ tg.openTelegramLink("https://t.me/" + u + (t ? "?text=" + encodeURIComponent(t) : "")); }
 const total = () => PRODUCTS.reduce((s, p) => s + (cart[p.id] || 0) * p.price, 0);
 const revs = id => REVIEWS.filter(r => !id || !r.product || r.product === id);
 const avg = a => a.length ? a.reduce((s, r) => s + r.rating, 0) / a.length : 0;
 const meter = v => '<div class="bar"><i style="width:' + (v / 5 * 100) + '%"></i></div>';
 const bought = id => load().some(o => DONE_ORDERS.includes(o.id) && o.items.some(i => i.id === id));
+const pic = p => p.img ? '<img src="' + p.img + '" alt="" loading="lazy">' : p.emoji;
+const priceH = p => '<div class="price">' + (p.old ? '<s class="old">' + fmt(p.old) + '</s>' : '') + fmt(p.price) + '</div>';
+const badges = p => (p.old || p.hit) ? '<div class="badges">' + (p.old ? '<span>−' + Math.round((1 - p.price / p.old) * 100) + '%</span>' : '') + (p.hit ? '<span class="h">🔥 Хит</span>' : '') + '</div>' : '';
+const favBtn = p => '<button class="fav ' + (isFav(p.id) ? "on" : "") + '" data-f="' + p.id + '">' + (isFav(p.id) ? "♥" : "♡") + '</button>';
+const cats = () => [...new Set(PRODUCTS.map(p => p.cat))];
+const sellerOf = p => p.seller || null;
 
 function change(id, d){
   cart[id] = Math.max(0, (cart[id] || 0) + d);
@@ -113,22 +158,33 @@ function revCard(r, withProd){
     '<div style="margin-top:8px;font-size:14px;line-height:1.4">' + esc(r.text) + '</div>' +
     (r.date ? '<div class="sub" style="margin-top:6px">' + esc(r.date) + '</div>' : '') + '</div>';
 }
-
+function cardH(p){
+  const a = avg(revs(p.id));
+  return '<div class="item">' + badges(p) + favBtn(p) + '<div class="pic" data-o="' + p.id + '">' + pic(p) + '</div>' +
+    '<div class="info"><div class="name" data-o="' + p.id + '">' + p.name + '</div>' +
+    (a ? '<div class="sub">★ ' + a.toFixed(1) + ' / 5</div>' : '') + priceH(p) + '<div style="margin-top:6px">' + qtyBlock(p) + '</div></div></div>';
+}
+function listH(){
+  let l = PRODUCTS.filter(p => (cf === "all" || p.cat === cf) && (!favOnly || isFav(p.id)) && (!q || (p.name + " " + p.cat).toLowerCase().includes(q.toLowerCase())));
+  if (sort === "up") l.sort((a, b) => a.price - b.price);
+  if (sort === "down") l.sort((a, b) => b.price - a.price);
+  if (sort === "rate") l.sort((a, b) => avg(revs(b.id)) - avg(revs(a.id)));
+  return l.length ? '<div class="grid">' + l.map(cardH).join("") + '</div>' : '<div class="empty">' + (favOnly ? "В избранном пока пусто" : "Ничего не найдено") + '</div>';
+}
 function vCatalog(){
-  return '<h1>⭐ ' + SHOP_NAME + '</h1><div class="grid">' + PRODUCTS.map(p => {
-    const a = avg(revs(p.id));
-    return '<div class="item"><div class="pic" data-o="' + p.id + '">' + (p.img ? '<img src="' + p.img + '" alt="" loading="lazy">' : p.emoji) + '</div>' +
-      '<div class="info"><div class="name" data-o="' + p.id + '">' + p.name + '</div>' +
-      (a ? '<div class="sub">★ ' + a.toFixed(1) + ' / 5</div>' : '') +
-      '<div class="price">' + fmt(p.price) + '</div><div style="margin-top:6px">' + qtyBlock(p) + '</div></div></div>';
-  }).join("") + '</div>';
+  const c = cats();
+  return '<h1>⭐ ' + SHOP_NAME + '</h1><div class="tools"><input class="inp" id="q" placeholder="Поиск" value="' + esc(q) + '"><select class="inp" id="so">' +
+    [["def","По умолчанию"],["up","Цена ↑"],["down","Цена ↓"],["rate","По рейтингу"]].map(o => '<option value="' + o[0] + '"' + (sort === o[0] ? " selected" : "") + '>' + o[1] + '</option>').join("") + '</select></div>' +
+    '<div class="chips">' + (c.length > 1 ? '<button data-cf="all" class="' + (cf === "all" && !favOnly ? "on" : "") + '">Все</button>' + c.map(x => '<button data-cf="' + esc(x) + '" class="' + (cf === x && !favOnly ? "on" : "") + '">' + esc(x) + '</button>').join("") : '') +
+    '<button data-fo="1" class="' + (favOnly ? "on" : "") + '">♥ Избранное</button></div><div id="list">' + listH() + '</div>' +
+    '<div class="card" style="margin-top:12px"><h2>🎟 Промокод</h2><input class="inp" id="pc" placeholder="Введите промокод" value="' + esc(promo) + '"><div class="sub" style="margin-top:6px">Код добавится в заказ, менеджер применит скидку при проверке.</div></div>';
 }
 function vProduct(){
-  const p = PRODUCTS.find(x => x.id === cur), r = revs(p.id), a = avg(r), seller = p.seller;
-  let h = '<button class="back" data-go="catalog">‹ Каталог</button><div class="hero"><div class="pic">' + (p.img ? '<img src="' + p.img + '" alt="">' : p.emoji) + '</div></div>' +
-    '<div class="card"><h2>' + p.name + '</h2><div class="price" style="font-size:20px">' + fmt(p.price) + '</div>' +
+  const p = PRODUCTS.find(x => x.id === cur), r = revs(p.id), a = avg(r), seller = sellerOf(p);
+  let h = '<button class="back" data-go="catalog">‹ Каталог</button><div class="hero">' + badges(p) + favBtn(p) + '<div class="pic">' + pic(p) + '</div></div>' +
+    '<div class="card"><h2>' + p.name + '</h2><div style="font-size:20px">' + priceH(p) + '</div>' +
     (a ? '<div class="sub" style="margin-top:6px">Оценка ' + a.toFixed(1) + ' / 5 · отзывов: ' + r.length + '</div>' + meter(a) : '') +
-    '<div class="sub" style="margin-top:10px">Продавец: <b style="color:var(--tx)">' + (seller ? '@' + esc(seller) : SHOP_NAME) + '</b></div>' +
+    '<div class="sub" style="margin-top:10px">Продавец: <span class="lk" data-sl="' + esc(seller || "") + '">' + (seller ? '@' + esc(seller) : SHOP_NAME) + ' ›</span></div>' +
     '<div class="gap" style="margin-top:12px">' + qtyBlock(p) +
     '<button class="btn alt" data-w="' + (seller || MANAGER) + '">Написать продавцу</button></div></div>' +
     '<div class="card"><h2>Описание</h2><div style="font-size:14px;line-height:1.5;white-space:pre-line">' + esc(p.about || DEFAULT_ABOUT) + '</div></div>';
@@ -136,6 +192,16 @@ function vProduct(){
     [1,2,3,4,5].map(n => '<button data-s="' + n + '" class="' + (pick >= n ? "on" : "") + '">' + n + '</button>').join("") +
     '</div><button class="btn" data-rate="' + p.id + '">Отправить оценку</button></div>';
   return h + '<h2 style="margin:14px 2px 8px">Отзывы о товаре</h2>' + (r.length ? r.map(x => revCard(x)).join("") : '<div class="empty">Отзывов пока нет</div>');
+}
+function vSeller(){
+  const l = PRODUCTS.filter(p => sellerOf(p) === cur), ids = l.map(p => p.id);
+  const rr = REVIEWS.filter(r => ids.includes(r.product)), a = avg(rr), nm = cur ? '@' + cur : SHOP_NAME;
+  const info = (SELLERS[cur] && SELLERS[cur].about) || (cur ? "" : "Официальный магазин площадки.");
+  return '<button class="back" data-go="catalog">‹ Каталог</button><div class="card row" style="justify-content:flex-start;gap:14px"><div class="ava">' + esc((cur || SHOP_NAME)[0].toUpperCase()) + '</div><div><h2 style="margin:0">' + esc(nm) + '</h2>' +
+    '<div class="sub">Товаров: ' + l.length + (a ? ' · оценка ★ ' + a.toFixed(1) + ' / 5 (' + rr.length + ')' : ' · оценок пока нет') + '</div></div></div>' +
+    (a ? '<div class="card"><div class="row"><b>Средняя оценка</b><b>' + a.toFixed(1) + ' / 5</b></div>' + meter(a) + '</div>' : '') +
+    (info ? '<div class="card"><div style="font-size:14px;line-height:1.5;white-space:pre-line">' + esc(info) + '</div></div>' : '') +
+    '<button class="btn alt" style="margin-bottom:12px" data-w="' + (cur || MANAGER) + '">Написать продавцу</button><h2 style="margin:4px 2px 8px">Товары продавца</h2><div class="grid">' + l.map(cardH).join("") + '</div>';
 }
 function vReviews(){
   const a = avg(REVIEWS);
@@ -152,35 +218,91 @@ function vOrders(){
       '<div class="row" style="margin-top:8px"><span>Итого</span><b class="price">' + fmt(x.sum) + '</b></div></div>';
   }).join("") : '<div class="empty">Заказов пока нет</div>');
 }
+function vInfo(){
+  const ol = a => '<ol class="tx">' + a.map(x => '<li>' + esc(x) + '</li>').join("") + '</ol>';
+  return '<h1>Инфо</h1><div class="card"><h2>Как это работает</h2>' + ol(HOW) + '</div>' +
+    '<div class="card"><h2>Частые вопросы</h2>' + FAQ.map(f => '<details><summary>' + esc(f[0]) + '</summary><div>' + esc(f[1]) + '</div></details>').join("") + '</div>' +
+    '<div class="card"><h2>Правила площадки</h2>' + ol(RULES) + '</div><div class="card"><h2>Условия для продавцов</h2>' + ol(SELLER_TERMS) + '</div>' +
+    '<div class="gap"><button class="btn" data-w="' + SUPPORT + '" data-t="Здравствуйте! Хочу продавать свой товар в ASTERYX SHOP. Что для этого нужно?">Продать свой товар</button><button class="btn alt" data-w="' + SUPPORT + '">Чат поддержки</button></div>';
+}
+function vAdmin(){
+  if (!isAdmin) return '<div class="empty">Нет доступа</div>';
+  const i = (id, ph, t) => '<input class="inp" id="' + id + '" placeholder="' + ph + '"' + (t ? ' inputmode="' + t + '"' : '') + '>';
+  return '<button class="back" data-go="profile">‹ Профиль</button><h1>🛠 Админ-панель</h1><div class="adm">' +
+    '<div class="card"><h2>Новый товар</h2>' + i("a_name","Название") + i("a_price","Цена","numeric") + i("a_old","Старая цена (для акции)","numeric") + i("a_cat","Категория (пусто = «" + CAT + "»)") + i("a_emoji","Эмодзи") + i("a_img","Ссылка на картинку") + i("a_seller","Ник продавца без @ (пусто = магазин)") +
+    '<textarea class="inp" id="a_about" placeholder="Описание (необязательно)"></textarea><label><input type="checkbox" id="a_hit"> Значок «Хит»</label><button class="btn" data-g="prod">Создать строку товара</button></div>' +
+    '<div class="card"><h2>Выполненный заказ</h2>' + i("d_ids","Номера заказов через пробел: A1B2C D3E4F") + '<button class="btn" data-g="done">Создать строки</button></div>' +
+    '<div class="card"><h2>Новый отзыв</h2><select class="inp" id="r_p"><option value="0">Все товары</option>' + PRODUCTS.map(p => '<option value="' + p.id + '">' + esc(p.name) + '</option>').join("") + '</select>' + i("r_name","Имя") + i("r_rate","Оценка 1–5","numeric") +
+    '<textarea class="inp" id="r_text" placeholder="Текст отзыва"></textarea><button class="btn" data-g="rev">Создать строку отзыва</button></div>' +
+    '<div class="card" id="outc" style="display:none"><h2>Результат</h2><div class="sub" id="hint" style="margin-bottom:8px"></div><textarea class="inp" id="out" readonly style="min-height:110px;font-size:13px"></textarea><button class="btn" data-g="copy">Скопировать</button></div></div>';
+}
+function gen(k){
+  const v = id => ($(id).value || "").trim(); let s, h;
+  if (k === "prod"){
+    if (!v("a_name") || !+v("a_price")) return tg.showAlert ? tg.showAlert("Укажите название и цену") : 0;
+    const id = Math.max(0, ...PRODUCTS.map(p => p.id)) + 1, c = v("a_cat"), sl = v("a_seller").replace(/^@/, "");
+    s = '{id:' + id + ', name:' + JSON.stringify(v("a_name")) + ', price:' + +v("a_price") + (+v("a_old") ? ', old:' + +v("a_old") : '') + ', cat:' + (c && c !== CAT ? JSON.stringify(c) : 'CAT') +
+      ', emoji:' + JSON.stringify(v("a_emoji") || "🛒") + (v("a_img") ? ', img:' + JSON.stringify(v("a_img")) : '') + (sl ? ', seller:' + JSON.stringify(sl) : '') + ($("a_hit").checked ? ', hit:true' : '') + (v("a_about") ? ', about:' + JSON.stringify(v("a_about")) : '') + '},';
+    h = "Вставьте строку внутрь списка PRODUCTS, перед закрывающей ]. У предыдущей строки в конце должна быть запятая.";
+  } else if (k === "done"){
+    const a = v("d_ids").toUpperCase().split(/[\s,;]+/).filter(Boolean);
+    if (!a.length) return tg.showAlert ? tg.showAlert("Введите номера заказов") : 0;
+    s = a.map(x => JSON.stringify(x) + ',').join("\n"); h = "Вставьте внутрь списка DONE_ORDERS, между [ и ].";
+  } else {
+    const r = Math.round(+v("r_rate"));
+    if (!v("r_name") || !v("r_text") || r < 1 || r > 5) return tg.showAlert ? tg.showAlert("Укажите имя, оценку 1–5 и текст") : 0;
+    s = '{product:' + +v("r_p") + ', name:' + JSON.stringify(v("r_name")) + ', rating:' + r + ', text:' + JSON.stringify(v("r_text")) + ', date:' + JSON.stringify(new Date().toLocaleDateString("ru-RU")) + '},';
+    h = "Вставьте внутрь списка REVIEWS, между [ и ].";
+  }
+  $("outc").style.display = "block"; $("out").value = s; $("hint").textContent = h; $("outc").scrollIntoView({behavior:"smooth"});
+}
+function copyOut(){
+  const t = $("out"); t.focus(); t.select(); t.setSelectionRange(0, 99999);
+  const ok = () => tg.showAlert ? tg.showAlert("Скопировано") : 0;
+  try{ navigator.clipboard.writeText(t.value).then(ok, () => { document.execCommand("copy"); ok(); }); }catch(e){ try{ document.execCommand("copy"); ok(); }catch(_){} }
+}
 function vProfile(){
   const nm = user.first_name || "Гость";
   return '<h1>Профиль</h1><div class="card row" style="justify-content:flex-start;gap:14px"><div class="ava">' +
     (user.photo_url ? '<img src="' + esc(user.photo_url) + '" alt="">' : esc(nm[0].toUpperCase())) + '</div><div><h2 style="margin:0">' + esc(nm) + '</h2><div class="sub">' +
     (user.username ? '@' + esc(user.username) : 'Профиль берётся из вашего Telegram') + '</div></div></div>' +
-    '<div class="gap"><button class="btn" data-w="' + SUPPORT + '" data-t="Здравствуйте! Хочу продавать свой товар в ASTERYX SHOP. Что для этого нужно?">Продать свой товар</button>' +
+    '<div class="gap">' + (isAdmin ? '<button class="btn" data-go="admin">🛠 Админ-панель</button>' : '') + '<button class="btn" data-w="' + SUPPORT + '" data-t="Здравствуйте! Хочу продавать свой товар в ASTERYX SHOP. Что для этого нужно?">Продать свой товар</button>' +
     '<button class="btn alt" data-w="' + SUPPORT + '">Чат поддержки</button>' +
     '<button class="btn alt" data-w="' + MANAGER + '">Написать менеджеру</button></div>';
 }
 
-function render(){
-  const v = {catalog:vCatalog, product:vProduct, reviews:vReviews, orders:vOrders, profile:vProfile}[view]();
-  $("app").innerHTML = v;
-  const tabs = [["catalog","✨","Каталог"],["reviews","💬","Отзывы"],["orders","📦","Заказы"],["profile","👤","Профиль"]];
-  const act = view === "product" ? "catalog" : view;
-  $("nav").innerHTML = tabs.map(t => '<button data-go="' + t[0] + '" class="' + (act === t[0] ? "on" : "") + '"><b>' + t[1] + '</b>' + t[2] + '</button>').join("");
-  document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
-  document.querySelectorAll("[data-o]").forEach(b => b.onclick = () => go("product", +b.dataset.o));
-  document.querySelectorAll("[data-c]").forEach(b => b.onclick = () => change(+b.dataset.c, +b.dataset.d));
-  document.querySelectorAll("[data-w]").forEach(b => b.onclick = () => chat(b.dataset.w, b.dataset.t));
-  document.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { pick = +b.dataset.s; const y = scrollY; render(); scrollTo(0, y); });
-  document.querySelectorAll("[data-rate]").forEach(b => b.onclick = () => {
+function bind(r){
+  r.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
+  r.querySelectorAll("[data-o]").forEach(b => b.onclick = () => go("product", +b.dataset.o));
+  r.querySelectorAll("[data-sl]").forEach(b => b.onclick = () => go("seller", b.dataset.sl));
+  r.querySelectorAll("[data-c]").forEach(b => b.onclick = () => change(+b.dataset.c, +b.dataset.d));
+  r.querySelectorAll("[data-f]").forEach(b => b.onclick = e => { e.stopPropagation(); toggleFav(+b.dataset.f); });
+  r.querySelectorAll("[data-w]").forEach(b => b.onclick = () => chat(b.dataset.w, b.dataset.t));
+  r.querySelectorAll("[data-cf]").forEach(b => b.onclick = () => { cf = b.dataset.cf; favOnly = false; render(); });
+  r.querySelectorAll("[data-fo]").forEach(b => b.onclick = () => { favOnly = !favOnly; render(); });
+  r.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { pick = +b.dataset.s; const y = scrollY; render(); scrollTo(0, y); });
+  r.querySelectorAll("[data-rate]").forEach(b => b.onclick = () => {
     if (!pick) return tg.showAlert ? tg.showAlert("Выберите оценку от 1 до 5") : 0;
     const p = PRODUCTS.find(x => x.id === +b.dataset.rate);
     chat(OWNER, "Оценка товара «" + p.name + "»: " + pick + "/5\nОтзыв: ");
   });
+}
+function render(){
+  const v = {catalog:vCatalog, product:vProduct, seller:vSeller, reviews:vReviews, orders:vOrders, info:vInfo, profile:vProfile, admin:vAdmin}[view]();
+  $("app").innerHTML = v;
+  const tabs = [["catalog","✨","Каталог"],["reviews","💬","Отзывы"],["orders","📦","Заказы"],["info","ℹ️","Инфо"],["profile","👤","Профиль"]];
+  const act = (view === "product" || view === "seller") ? "catalog" : view === "admin" ? "profile" : view;
+  $("nav").innerHTML = tabs.map(t => '<button data-go="' + t[0] + '" class="' + (act === t[0] ? "on" : "") + '"><b>' + t[1] + '</b>' + t[2] + '</button>').join("");
+  bind(document);
+  document.querySelectorAll("[data-g]").forEach(b => b.onclick = () => b.dataset.g === "copy" ? copyOut() : gen(b.dataset.g));
+  if ($("q")){
+    $("q").oninput = e => { q = e.target.value; $("list").innerHTML = listH(); bind($("list")); };
+    $("so").onchange = e => { sort = e.target.value; $("list").innerHTML = listH(); bind($("list")); };
+    $("pc").oninput = e => { promo = e.target.value.trim(); };
+  }
   const t = total();
   if (t > 0){ tg.MainButton.setText("Оформить заказ · " + fmt(t)); tg.MainButton.show(); } else tg.MainButton.hide();
-  view === "product" ? tg.BackButton.show() : tg.BackButton.hide();
+  (view === "product" || view === "seller" || view === "admin") ? tg.BackButton.show() : tg.BackButton.hide();
 }
 
 function send(){
@@ -188,7 +310,7 @@ function send(){
   const id = "A" + Date.now().toString(36).slice(-5).toUpperCase();
   const sum = total();
   const text = "Здравствуйте! Заказ №" + id + ":\n" + items.map(i => "• " + i.name + " × " + i.qty + " = " + fmt(i.price * i.qty)).join("\n") +
-    "\nИтого: " + fmt(sum) + (user.username ? "\nМой ник: @" + user.username : "");
+    "\nИтого: " + fmt(sum) + (promo ? "\nПромокод: " + promo : "") + (user.username ? "\nМой ник: @" + user.username : "");
   const o = load(); o.push({id, date:new Date().toLocaleString("ru-RU"), items, sum}); save(o);
   Object.keys(cart).forEach(k => delete cart[k]);
   chat(OWNER, text);
@@ -198,7 +320,7 @@ tg.MainButton.onClick(() => {
   if (tg.showConfirm) tg.showConfirm("Отправить заказ на " + fmt(total()) + "?", ok => { if (ok) send(); });
   else send();
 });
-tg.BackButton.onClick(() => go("catalog"));
+tg.BackButton.onClick(() => go(view === "admin" ? "profile" : "catalog"));
 render();
 </script>
 </body>
