@@ -78,6 +78,14 @@ textarea.inp{min-height:80px;resize:vertical}
 .bg i{flex:1;height:3px;border-radius:2px;background:#ffffff55;overflow:hidden;position:relative}
 .bg i::after{content:"";position:absolute;inset:0;background:#fff;transform:scaleX(0);transform-origin:left}
 .bg i.d::after{transform:scaleX(1)}.bg i.a::after{animation:bf 5s linear forwards}@keyframes bf{to{transform:scaleX(1)}}
+.stat{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stat div{background:var(--sf);border:1px solid #ffffff12;border-radius:16px;padding:12px}
+.stat b{display:block;font-size:26px;background:var(--ac);-webkit-background-clip:text;background-clip:text;color:transparent}.stat span{font-size:12px;color:var(--mu)}
+.ib{border:0;border-radius:10px;padding:8px 10px;background:var(--sf2);color:var(--tx);font-size:15px;flex:none}.ib.r{color:var(--rd)}
+.li{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid #ffffff10}.li:first-of-type{border:0}
+.li .th{width:44px;height:44px;border-radius:10px;overflow:hidden;background:var(--sf2);display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}.li .th img{width:100%;height:100%;object-fit:cover}
+.li .mid{flex:1;min-width:0}.li .mid b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{font-size:11px;font-weight:700;padding:4px 10px;border-radius:12px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -90,7 +98,7 @@ const OWNER = "boxime";              // сюда приходят заказы
 const MANAGER = "asteryx_help";      // менеджер
 const ADMINS = ["boxime"];          // ники админов (без @, строчными)
 const ADMIN_IDS = [];               // числовые ID админов (виден в Профиле)
-const APP_VERSION = "6";
+const APP_VERSION = "8";
 const REASONS = ["Случайно","Проверка","Передумал","Ошибся в товаре","Долго ждать","Другое"];
 const SUPPORT = "asteryx_support";   // помощник и заявки продавцов
 const CURRENCY = "₽";
@@ -156,7 +164,18 @@ const revs = id => REVIEWS.filter(r => !id || !r.product || r.product === id);
 const avg = a => a.length ? a.reduce((s, r) => s + r.rating, 0) / a.length : 0;
 const meter = v => '<div class="bar"><i style="width:' + (v / 5 * 100) + '%"></i></div>';
 const bought = id => load().some(o => !o.cancelled && DONE_ORDERS.includes(o.id) && o.items.some(i => i.id === id));
-const pic = p => p.img ? '<img src="' + p.img + '" alt="" loading="lazy">' : p.emoji;
+const fixImg = u => {
+  u = (u || "").trim(); if (!u) return "";
+  u = u.replace(/^http:\/\//i, "https://");
+  let m = u.match(/drive\.google\.com\/file\/d\/([\w-]+)/) || u.match(/drive\.google\.com\/open\?id=([\w-]+)/);
+  if (m) return "https://drive.google.com/uc?export=view&id=" + m[1];
+  m = u.match(/^https:\/\/(?:www\.)?imgur\.com\/(\w+)$/); if (m) return "https://i.imgur.com/" + m[1] + ".jpg";
+  m = u.match(/^https:\/\/github\.com\/([^\/]+\/[^\/]+)\/blob\/(.+)$/); if (m) return "https://raw.githubusercontent.com/" + m[1] + "/" + m[2];
+  if (/dropbox\.com/.test(u)) return u.replace("www.dropbox.com", "dl.dropboxusercontent.com").replace(/[?&]dl=0/, "");
+  return u;
+};
+const checkImg = u => new Promise(r => { const i = new Image(), t = setTimeout(() => r(false), 10000); i.onload = () => { clearTimeout(t); r(true); }; i.onerror = () => { clearTimeout(t); r(false); }; i.referrerPolicy = "no-referrer"; i.src = u; });
+const pic = p => p.img ? '<img src="' + esc(fixImg(p.img)) + '" referrerpolicy="no-referrer" alt="" loading="lazy">' : p.emoji;
 const priceH = p => '<div class="price">' + (p.old ? '<s class="old">' + fmt(p.old) + '</s>' : '') + fmt(p.price) + '</div>';
 const badges = p => (p.old || p.hit) ? '<div class="badges">' + (p.old ? '<span>−' + Math.round((1 - p.price / p.old) * 100) + '%</span>' : '') + (p.hit ? '<span class="h">🔥 Хит</span>' : '') + '</div>' : '';
 const favBtn = p => '<button class="fav ' + (isFav(p.id) ? "on" : "") + '" data-f="' + p.id + '">' + (isFav(p.id) ? "♥" : "♡") + '</button>';
@@ -213,10 +232,10 @@ function listH(){
   return l.length ? grid(l) : '<div class="empty">' + (favOnly ? "В избранном пока пусто" : "Ничего не найдено") + '</div>';
 }
 function gamesH(){
-  return '<div class="grid">' + GAMES.map(g => '<div class="item" data-gm="' + esc(g.name) + '"><div class="pic">' + (g.img ? '<img src="' + esc(g.img) + '" alt="" loading="lazy">' : esc(g.emoji || "🎮")) + '</div><div class="info"><div class="name"><b>' + esc(g.name) + '</b></div><div class="sub">Товаров: ' + PRODUCTS.filter(p => gameOf(p) === g.name).length + '</div></div></div>').join("") + '</div>';
+  return '<div class="grid">' + GAMES.map(g => '<div class="item" data-gm="' + esc(g.name) + '"><div class="pic">' + (g.img ? '<img src="' + esc(fixImg(g.img)) + '" referrerpolicy="no-referrer" alt="" loading="lazy">' : esc(g.emoji || "🎮")) + '</div><div class="info"><div class="name"><b>' + esc(g.name) + '</b></div><div class="sub">Товаров: ' + PRODUCTS.filter(p => gameOf(p) === g.name).length + '</div></div></div>').join("") + '</div>';
 }
 const homeNow = () => !gm && !q && !favOnly;
-const bannerH = () => BANNERS.length ? '<div class="bn" id="bn"><div class="bt" id="bt">' + BANNERS.map((b, n) => '<div class="bs"' + (b.url ? ' data-bu="' + n + '"' : '') + '>' + (b.img ? '<img src="' + esc(b.img) + '" alt="" onerror="this.style.display=\'none\'">' : '') + ((b.title || b.text) ? '<div class="cap"><b>' + esc(b.title || "") + '</b><span>' + esc(b.text || "") + '</span></div>' : '') + '</div>').join("") + '</div>' + (BANNERS.length > 1 ? '<div class="bg">' + BANNERS.map(() => '<i></i>').join("") + '</div>' : '') + '</div>' : '';
+const bannerH = () => BANNERS.length ? '<div class="bn" id="bn"><div class="bt" id="bt">' + BANNERS.map((b, n) => '<div class="bs"' + (b.url ? ' data-bu="' + n + '"' : '') + '>' + (b.img ? '<img src="' + esc(fixImg(b.img)) + '" referrerpolicy="no-referrer" alt="" onerror="this.style.display=\'none\'">' : '') + ((b.title || b.text) ? '<div class="cap"><b>' + esc(b.title || "") + '</b><span>' + esc(b.text || "") + '</span></div>' : '') + '</div>').join("") + '</div>' + (BANNERS.length > 1 ? '<div class="bg">' + BANNERS.map(() => '<i></i>').join("") + '</div>' : '') + '</div>' : '';
 const bodyH = () => homeNow() ? gamesH() : listH();
 let bTimer = null;
 function initBanner(){
@@ -303,21 +322,44 @@ function vInfo(){
     '<div class="card"><h2>Правила площадки</h2>' + ol(RULES) + '</div><div class="card"><h2>Условия для продавцов</h2>' + ol(SELLER_TERMS) + '</div>' +
     '<div class="gap">' + (isAdmin ? '<button class="btn" data-go="admin">🛠 Админ-панель</button>' : '<button class="btn" data-w="' + SUPPORT + '" data-t="Здравствуйте! Хочу продавать свой товар в ASTERYX SHOP. Что для этого нужно?">Продать свой товар</button><button class="btn alt" data-w="' + SUPPORT + '">Чат поддержки</button>') + '</div>';
 }
+let adTab = "stat", editId = null;
 function vAdmin(){
   if (!isAdmin) return '<div class="empty">Нет доступа</div>';
   const i = (id, ph, t, v) => '<input class="inp" id="' + id + '" placeholder="' + ph + '"' + (t ? ' inputmode="' + t + '"' : '') + (v ? ' value="' + esc(v) + '"' : '') + '>';
-  const gOpt = GAMES.map(g => '<option>' + esc(g.name) + '</option>').join("");
-  const pOpt = PRODUCTS.map(p => '<option value="' + p.id + '">' + esc(p.name) + '</option>').join("");
-  return '<button class="back" data-go="profile">‹ Профиль</button><h1>🛠 Админ-панель</h1><div class="adm">' +
-    '<div class="card"><h2>Доступ к публикации</h2><div class="sub" style="margin-bottom:8px">' + (tokGet() ? "✅ Ключ GitHub сохранён на этом телефоне" : "Ключ GitHub не сохранён") + '</div>' + i("t_key", "Ключ GitHub") + '<button class="btn" data-g="key">Сохранить ключ</button></div>' +
-    '<div class="card"><h2>Статус заказа</h2>' + i("d_ids", "Номер заказа, например A1B2C3") + '<select class="inp" id="d_st"><option value="done">Выполнено</option><option value="rej">Отклонён</option><option value="clear">Сбросить статус</option></select><button class="btn" data-g="status">Применить</button></div>' +
-    '<div class="card"><h2>Новый товар</h2><select class="inp" id="a_game">' + gOpt + '</select><select class="inp" id="a_cat">' + secOpts(GAMES[0].name) + '</select>' + i("a_name", "Название") + i("a_price", "Цена", "numeric") + i("a_old", "Старая цена (для акции)", "numeric") + i("a_emoji", "Эмодзи") + i("a_img", "Ссылка на картинку") + i("a_seller", "Продавец, например @nick (пусто = магазин)") +
-      '<textarea class="inp" id="a_about" placeholder="Описание (необязательно)"></textarea><label><input type="checkbox" id="a_hit"> Значок «Хит»</label><button class="btn" data-g="prod">Добавить товар</button></div>' +
-    '<div class="card"><h2>Новый отзыв</h2><select class="inp" id="r_p"><option value="0">Все товары</option>' + pOpt + '</select>' + i("r_name", "Имя") + i("r_rate", "Оценка 1–5", "numeric") + '<textarea class="inp" id="r_text" placeholder="Текст отзыва"></textarea><button class="btn" data-g="rev">Добавить отзыв</button></div>' +
-    '<div class="card"><h2>Баннеры на главной</h2><div class="sub" style="margin-bottom:8px">Листаются по кругу каждые 5 секунд. Нужна прямая ссылка на фото (.png или .jpg).</div>' + i("bn_img", "Ссылка на фото") + i("bn_title", "Заголовок") + '<textarea class="inp" id="bn_text" placeholder="Текст: акции, скидки"></textarea>' + i("bn_url", "Ссылка при нажатии (необязательно)") + '<button class="btn" data-g="bn">Добавить баннер</button>' +
-      BANNERS.map((b, n) => '<div class="row" style="padding:10px 0 0"><span class="sub" style="color:var(--tx)">' + (n + 1) + '. ' + esc(b.title || b.img || "баннер") + '</span><button class="chip r" style="border:0" data-g="bndel" data-id="' + n + '">Удалить</button></div>').join("") + '</div>' +
-    '<div class="card"><h2>Игры и разделы</h2>' + i("g_name", "Новая игра") + i("g_emoji", "Эмодзи") + i("g_img", "Ссылка на картинку игры") + '<button class="btn" data-g="game" style="margin-bottom:14px">Добавить игру</button><select class="inp" id="s_game">' + gOpt + '</select>' + i("s_name", "Новый раздел: Валюта, Аккаунты, Услуги…") + '<button class="btn" data-g="sec">Добавить раздел</button></div>' +
-    '<div class="card"><h2>Товары</h2>' + (PRODUCTS.length ? PRODUCTS.map(p => '<div class="row" style="padding:6px 0"><span class="sub" style="color:var(--tx)">' + esc(p.name) + '</span><button class="chip r" style="border:0" data-g="del" data-id="' + p.id + '">Удалить</button></div>').join("") : '<div class="sub">Пусто</div>') + '</div></div>';
+  const opts = (a, sel) => a.map(x => '<option' + (x === sel ? ' selected' : '') + '>' + esc(x) + '</option>').join("");
+  const th = (img, em) => '<div class="th">' + (img ? '<img src="' + esc(fixImg(img)) + '" referrerpolicy="no-referrer" alt="" onerror="this.style.display=\'none\'">' : esc(em || "")) + '</div>';
+  const ib = (g, id, ic, r) => '<button class="ib' + (r ? ' r' : '') + '" data-g="' + g + '" data-id="' + esc(id) + '">' + ic + '</button>';
+  const empty = t => '<div class="sub">' + t + '</div>';
+  const key = !!tokGet(), tabs = [["stat","📊","Сводка"],["ord","📦","Заказы"],["prod","🛍","Товары"],["rev","💬","Отзывы"],["bn","🖼","Баннеры"],["set","⚙️","Ещё"]];
+  let b = "";
+  if (adTab === "stat"){
+    const a = avg(REVIEWS);
+    b = '<div class="stat">' + [[PRODUCTS.length,"Товаров"],[GAMES.length,"Игр"],[REVIEWS.length,"Отзывов"],[a ? a.toFixed(1) : "—","Средняя оценка"],[BANNERS.length,"Баннеров"],[DONE_ORDERS.length,"Выполнено заказов"]].map(x => '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>').join("") + '</div>' +
+      (key ? '' : '<div class="card"><div class="sub">Чтобы публиковать изменения, сохраните ключ GitHub во вкладке «Ещё».</div></div>') +
+      '<div class="card"><h2>Быстрые действия</h2><div class="gap"><button class="btn" data-at="prod">＋ Новый товар</button><button class="btn alt" data-at="ord">Статус заказа</button><button class="btn alt" data-at="bn">Добавить баннер</button><button class="btn alt" data-at="rev">Добавить отзыв</button></div></div>';
+  } else if (adTab === "ord"){
+    const lst = (t, a) => '<div class="card"><h2>' + t + ' (' + a.length + ')</h2>' + (a.length ? a.map(x => '<div class="li"><div class="mid"><b>№' + esc(x) + '</b></div>' + ib("stdel", x, "✕", 1) + '</div>').join("") : empty("Пока пусто")) + '</div>';
+    b = '<div class="card"><h2>Статус заказа</h2>' + i("d_ids", "Номер заказа, например A1B2C3") + '<select class="inp" id="d_st"><option value="done">Выполнено</option><option value="rej">Отклонён</option><option value="clear">Сбросить статус</option></select><button class="btn" data-g="status">Применить</button><div class="sub" style="margin-top:8px">Номер можно вставить вместе с текстом, приложение найдёт его само.</div></div>' + lst("Выполнено", DONE_ORDERS) + lst("Отклонено", REJECTED_ORDERS);
+  } else if (adTab === "prod"){
+    const e = editId ? PRODUCTS.find(p => p.id === editId) : null, E = e || {}, g0 = E.game || GAMES[0].name;
+    b = '<div class="card"><h2>' + (e ? "Редактировать товар" : "Новый товар") + '</h2><select class="inp" id="a_game">' + opts(GAMES.map(g => g.name), g0) + '</select><select class="inp" id="a_cat">' + opts(secs(g0), E.cat) + '</select>' + i("a_name", "Название", 0, E.name) + i("a_price", "Цена", "numeric", E.price) + i("a_old", "Старая цена (для акции)", "numeric", E.old) + i("a_emoji", "Эмодзи", 0, E.emoji) + i("a_img", "Ссылка на картинку", 0, E.img) + i("a_seller", "Продавец, например @nick (пусто = магазин)", 0, E.seller ? "@" + E.seller : "") +
+      '<textarea class="inp" id="a_about" placeholder="Описание (необязательно)">' + esc(E.about || "") + '</textarea><label><input type="checkbox" id="a_hit"' + (E.hit ? " checked" : "") + '> Значок «Хит»</label>' +
+      (e ? '<button class="btn" data-g="psave">Сохранить</button><button class="btn alt" style="margin-top:8px" data-g="pcancel">Отмена</button>' : '<button class="btn" data-g="prod">Добавить товар</button>') + '</div>' +
+      '<div class="card"><h2>Товары (' + PRODUCTS.length + ')</h2>' + (PRODUCTS.length ? PRODUCTS.map(p => '<div class="li">' + th(p.img, p.emoji) + '<div class="mid"><b>' + esc(p.name) + '</b><span class="sub">' + esc(gameOf(p)) + ' › ' + esc(p.cat || "") + ' · ' + fmt(p.price) + (p.hit ? " · 🔥" : "") + (p.old ? " · акция" : "") + '</span></div>' + ib("pedit", p.id, "✏️") + ib("phit", p.id, "🔥") + ib("del", p.id, "🗑", 1) + '</div>').join("") : empty("Пусто")) + '</div>';
+  } else if (adTab === "rev"){
+    b = '<div class="card"><h2>Новый отзыв</h2><select class="inp" id="r_p"><option value="0">Все товары</option>' + PRODUCTS.map(p => '<option value="' + p.id + '">' + esc(p.name) + '</option>').join("") + '</select>' + i("r_name", "Имя") + i("r_rate", "Оценка 1–5", "numeric") + '<textarea class="inp" id="r_text" placeholder="Текст отзыва"></textarea><button class="btn" data-g="rev">Добавить отзыв</button></div>' +
+      '<div class="card"><h2>Отзывы (' + REVIEWS.length + ')</h2>' + (REVIEWS.length ? REVIEWS.map((r, n) => '<div class="li"><div class="mid"><b>' + esc(r.name) + ' · ★ ' + r.rating + '</b><span class="sub">' + esc(String(r.text || "").slice(0, 60)) + '</span></div>' + ib("revdel", n, "🗑", 1) + '</div>').join("") : empty("Отзывов нет")) + '</div>';
+  } else if (adTab === "bn"){
+    b = '<div class="card"><h2>Новый баннер</h2><div class="sub" style="margin-bottom:8px">Листаются по кругу каждые 5 секунд. Нужна прямая ссылка на фото (.png или .jpg).</div>' + i("bn_img", "Ссылка на фото") + i("bn_title", "Заголовок") + '<textarea class="inp" id="bn_text" placeholder="Текст: акции, скидки"></textarea>' + i("bn_url", "Ссылка при нажатии (необязательно)") + '<button class="btn" data-g="bn">Добавить баннер</button></div>' +
+      '<div class="card"><h2>Баннеры (' + BANNERS.length + ')</h2>' + (BANNERS.length ? BANNERS.map((x, n) => '<div class="li">' + th(x.img, "🖼") + '<div class="mid"><b>' + esc(x.title || "Без заголовка") + '</b><span class="sub">' + esc(String(x.text || "").slice(0, 40)) + '</span></div>' + (n ? ib("bnup", n, "↑") : "") + ib("bndel", n, "🗑", 1) + '</div>').join("") : empty("Баннеров нет")) + '</div>';
+  } else {
+    b = '<div class="card"><h2>Игры и разделы</h2>' + GAMES.map(g => '<div class="li">' + th(g.img, g.emoji) + '<div class="mid"><b>' + esc(g.name) + '</b><span class="sub">' + esc(secs(g.name).join(", ") || "разделов нет") + '</span></div>' + ib("gdel", g.name, "🗑", 1) + '</div>').join("") + '</div>' +
+      '<div class="card"><h2>Новая игра</h2>' + i("g_name", "Название") + i("g_emoji", "Эмодзи") + i("g_img", "Ссылка на картинку игры") + '<button class="btn" data-g="game">Добавить игру</button></div>' +
+      '<div class="card"><h2>Новый раздел</h2><select class="inp" id="s_game">' + opts(GAMES.map(g => g.name)) + '</select>' + i("s_name", "Валюта, Аккаунты, Услуги…") + '<button class="btn" data-g="sec">Добавить раздел</button></div>' +
+      '<div class="card"><h2>Доступ к публикации</h2><div class="sub" style="margin-bottom:8px">' + (key ? "✅ Ключ GitHub сохранён на этом телефоне" : "Ключ GitHub не сохранён") + '</div>' + i("t_key", "Ключ GitHub") + '<button class="btn" data-g="key">Сохранить ключ</button>' + (key ? '<button class="btn alt" style="margin-top:8px" data-g="keydel">Удалить ключ с телефона</button>' : '') + '</div>';
+  }
+  return '<button class="back" data-go="profile">‹ Профиль</button><div class="row" style="margin-bottom:12px"><h1 style="margin:0">🛠 Админ</h1><span class="pill" style="background:' + (key ? '#2ecc7122;color:var(--gr)' : '#ff5d7322;color:var(--rd)') + '">' + (key ? "● публикация включена" : "● нет ключа") + '</span></div>' +
+    '<div class="chips">' + tabs.map(t => '<button data-at="' + t[0] + '" class="' + (adTab === t[0] ? "on" : "") + '">' + t[1] + ' ' + t[2] + '</button>').join("") + '</div><div class="adm">' + b + '</div>';
 }
 async function publish(mut){
   const k = tokGet(), w = m => tg.showAlert ? tg.showAlert(m) : alert(m);
@@ -336,6 +378,24 @@ async function publish(mut){
 }
 function adminAct(k, id){
   const v = x => ($(x) ? $(x).value : "").trim(), w = m => tg.showAlert ? tg.showAlert(m) : alert(m);
+  if (k === "pedit"){ editId = +id; adTab = "prod"; render(); return scrollTo(0, 0); }
+  if (k === "pcancel"){ editId = null; return render(); }
+  if (k === "psave"){
+    const price = +v("a_price"), eid = editId, f = {name:v("a_name"), price, game:v("a_game"), cat:v("a_cat"), emoji:v("a_emoji") || "🛒"};
+    if (!f.name || !price) return w("Укажите название и цену");
+    const ex = [["old", +v("a_old")], ["img", fixImg(v("a_img"))], ["seller", v("a_seller").replace(/^@/, "")], ["about", v("a_about")], ["hit", $("a_hit").checked]];
+    return publish(() => { const p = PRODUCTS.find(x => x.id === eid); if (!p) return; Object.assign(p, f); ex.forEach(z => { if (z[1]) p[z[0]] = z[1]; else delete p[z[0]]; }); editId = null; });
+  }
+  if (k === "phit") return publish(() => { const p = PRODUCTS.find(x => x.id === +id); if (p){ if (p.hit) delete p.hit; else p.hit = true; } });
+  if (k === "stdel") return publish(() => [DONE_ORDERS, REJECTED_ORDERS].forEach(a => { const n = a.indexOf(id); if (n > -1) a.splice(n, 1); }));
+  if (k === "bnup"){ const t = JSON.stringify(BANNERS[+id]); return publish(() => { const n = BANNERS.findIndex(x => JSON.stringify(x) === t); if (n > 0){ const m = BANNERS.splice(n, 1)[0]; BANNERS.splice(n - 1, 0, m); } }); }
+  if (k === "gdel"){
+    if (GAMES.length < 2) return w("Нельзя удалить единственную игру");
+    if (PRODUCTS.some(p => gameOf(p) === id)) return w("В этой игре есть товары. Сначала удалите их");
+    const run = () => publish(() => { const n = GAMES.findIndex(x => x.name === id); if (n > -1 && GAMES.length > 1) GAMES.splice(n, 1); });
+    return tg.showConfirm ? tg.showConfirm("Удалить игру?", ok => { if (ok) run(); }) : run();
+  }
+  if (k === "keydel"){ try{ localStorage.removeItem("ghtok"); }catch(e){} return render(); }
   if (k === "key"){ if (!v("t_key")) return w("Вставьте ключ"); try{ localStorage.setItem("ghtok", v("t_key")); }catch(e){} render(); return w("Ключ сохранён"); }
   if (k === "status"){
     const ids = v("d_ids").toUpperCase().match(/A[0-9A-Z]{5}/g) || [], st = v("d_st");
@@ -346,7 +406,7 @@ function adminAct(k, id){
     const price = +v("a_price"), old = +v("a_old"), sl = v("a_seller").replace(/^@/, "");
     if (!v("a_name") || !price) return w("Укажите название и цену");
     const o = {name:v("a_name"), price, game:v("a_game"), cat:v("a_cat"), emoji:v("a_emoji") || "🛒"};
-    if (old) o.old = old; if (v("a_img")) o.img = v("a_img"); if (sl) o.seller = sl; if ($("a_hit").checked) o.hit = true; if (v("a_about")) o.about = v("a_about");
+    if (old) o.old = old; if (v("a_img")) o.img = fixImg(v("a_img")); if (sl) o.seller = sl; if ($("a_hit").checked) o.hit = true; if (v("a_about")) o.about = v("a_about");
     return publish(() => { o.id = Math.max(0, ...PRODUCTS.map(p => p.id)) + 1; PRODUCTS.push(o); });
   }
   if (k === "rev"){
@@ -354,10 +414,19 @@ function adminAct(k, id){
     if (!o.name || !o.text || r < 1 || r > 5) return w("Укажите имя, оценку 1–5 и текст");
     return publish(() => REVIEWS.push(o));
   }
-  if (k === "bn"){ const b = {img:v("bn_img"), title:v("bn_title"), text:v("bn_text"), url:v("bn_url")}; if (!b.img && !b.title && !b.text) return w("Добавьте фото или текст"); return publish(() => BANNERS.push(b)); }
-  if (k === "bndel") return publish(() => BANNERS.splice(+id, 1));
+  if (k === "bn"){
+    const b = {img:fixImg(v("bn_img")), title:v("bn_title"), text:v("bn_text"), url:v("bn_url")}, add = () => publish(() => BANNERS.push(b));
+    if (!b.img && !b.title && !b.text) return w("Добавьте фото или текст");
+    if (!b.img) return add();
+    return checkImg(b.img).then(ok => ok ? add() : (tg.showConfirm ? tg.showConfirm("Фото по этой ссылке не открывается. Нужна прямая ссылка на картинку (заканчивается на .png или .jpg, на ibb.co это i.ibb.co/…). Добавить баннер всё равно?", y => { if (y) add(); }) : w("Фото по этой ссылке не открывается. Нужна прямая ссылка на картинку.")));
+  }
+  if (k === "revdel" || k === "bndel"){
+    const L = k === "revdel" ? REVIEWS : BANNERS, t = JSON.stringify(L[+id]);
+    const run = () => publish(() => { const n = L.findIndex(x => JSON.stringify(x) === t); if (n > -1) L.splice(n, 1); });
+    return tg.showConfirm ? tg.showConfirm("Удалить?", ok => { if (ok) run(); }) : run();
+  }
   if (k === "game"){
-    const g = {name:v("g_name"), emoji:v("g_emoji") || "🎮", img:v("g_img"), sections:[]};
+    const g = {name:v("g_name"), emoji:v("g_emoji") || "🎮", img:fixImg(v("g_img")), sections:[]};
     if (!g.name) return w("Введите название игры");
     if (GAMES.some(x => x.name === g.name)) return w("Такая игра уже есть");
     return publish(() => { if (!GAMES.some(x => x.name === g.name)) GAMES.push(g); });
@@ -402,6 +471,7 @@ function bind(r){
   r.querySelectorAll("[data-fo]").forEach(b => b.onclick = () => { favOnly = !favOnly; render(); });
   r.querySelectorAll("[data-gm]").forEach(b => b.onclick = () => { gm = b.dataset.gm; cf = "all"; q = ""; favOnly = false; render(); scrollTo(0, 0); });
   r.querySelectorAll("[data-bu]").forEach(b => b.onclick = () => { const u = (BANNERS[+b.dataset.bu] || {}).url; if (!u) return; /^https:\/\/t\.me\//.test(u) ? tg.openTelegramLink(u) : (tg.openLink ? tg.openLink(u) : window.open(u)); });
+  r.querySelectorAll("[data-at]").forEach(b => b.onclick = () => { adTab = b.dataset.at; editId = null; render(); scrollTo(0, 0); });
   r.querySelectorAll("[data-gmback]").forEach(b => b.onclick = () => { gm = null; cf = "all"; q = ""; favOnly = false; render(); });
   r.querySelectorAll("[data-cx]").forEach(b => b.onclick = () => { cancelId = b.dataset.cx; cReason = ""; cComment = ""; render(); });
   r.querySelectorAll("[data-cr]").forEach(b => b.onclick = () => { cReason = b.dataset.cr; const y = scrollY; render(); scrollTo(0, y); });
