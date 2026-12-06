@@ -158,12 +158,12 @@ const fmt = n => n.toLocaleString("ru-RU") + " " + CURRENCY;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const user = (tg.initDataUnsafe && tg.initDataUnsafe.user) || {};
 const API_URL = "";   /* адрес API бота, например https://api.mysite.ru (пока пусто: баланс и отзывы отключены) */
-let me = null, ptab = "me";
+let me = null, ptab = "me"; const SREV = [];
 const api = (p, b) => fetch(API_URL + p, {method:b ? "POST" : "GET", headers:{"Content-Type":"application/json", "X-Init-Data":tg.initData || ""}, body:b ? JSON.stringify(b) : undefined}).then(r => r.json());
 async function syncApi(){
   if (!API_URL || !user.id) return;
   try{
-    const [m, o, rv] = await Promise.all([api("/api/me"), api("/api/orders"), api("/api/reviews")]);
+    const [m, o, rv, sr] = await Promise.all([api("/api/me"), api("/api/orders"), api("/api/reviews"), api("/api/seller_reviews")]);
     if (!m.error) me = m;
     const L = load();
     (o.orders || []).forEach(x => {
@@ -176,7 +176,19 @@ async function syncApi(){
     save(L);
     for (let i = REVIEWS.length - 1; i >= 0; i--) if (REVIEWS[i].api) REVIEWS.splice(i, 1);
     (rv.reviews || []).forEach(r => REVIEWS.push({...r, api:1}));
+    SREV.splice(0, SREV.length, ...(sr.reviews || []));
   }catch(e){}
+}
+const sellerOrder = s => load().find(o => !o.cancelled && DONE_ORDERS.includes(o.id) && o.items.some(i => { const p = PRODUCTS.find(x => x.id === i.id); return p && (sellerOf(p) || "").toLowerCase() === s.toLowerCase(); }));
+function sellerRevH(sv){
+  if (!cur) return "";
+  return (API_URL && sellerOrder(cur) ? '<div class="card" style="margin-top:12px"><h2>Оцените продавца</h2><div class="score">' + [1,2,3,4,5].map(n => '<button data-s="' + n + '" class="' + (pick >= n ? "on" : "") + '">' + n + '</button>').join("") + '</div><textarea class="inp" id="srt" placeholder="Отзыв о продавце (необязательно)" style="margin-bottom:8px"></textarea><button class="btn" data-srate="' + esc(cur) + '">Отправить оценку</button></div>' : '') +
+    '<h2 style="margin:14px 2px 8px">Отзывы о продавце</h2>' + (sv.length ? sv.map(x => revCard(x)).join("") : '<div class="empty">Отзывов пока нет</div>');
+}
+function sendSellerReview(s){
+  if (!pick) return tg.showAlert("Выберите оценку от 1 до 5");
+  const od = sellerOrder(s); if (!od) return;
+  api("/api/seller_review", {order_id:od.id, seller:s, rating:pick, text:($("srt") || {}).value || ""}).then(r => { if (r.error) return tg.showAlert(r.error); tg.showAlert("Спасибо за оценку!"); pick = 0; syncApi().then(render); }).catch(() => tg.showAlert("Нет связи с магазином"));
 }
 function sendReview(p){
   const od = load().find(o => !o.cancelled && DONE_ORDERS.includes(o.id) && o.items.some(i => i.id === p.id));
@@ -323,13 +335,13 @@ function vProduct(){
 }
 function vSeller(){
   const l = PRODUCTS.filter(p => sellerOf(p) === cur), ids = l.map(p => p.id);
-  const rr = REVIEWS.filter(r => ids.includes(r.product)), a = avg(rr), nm = cur ? '@' + cur : SHOP_NAME;
+  const sv = SREV.filter(r => (r.seller || "") === (cur || "").toLowerCase()), rr = sv.length ? sv : REVIEWS.filter(r => ids.includes(r.product)), a = avg(rr), nm = cur ? '@' + cur : SHOP_NAME;
   const info = (SELLERS[cur] && SELLERS[cur].about) || (cur ? "" : "Официальный магазин площадки.");
   return '<button class="back" data-go="catalog">‹ Каталог</button><div class="card row" style="justify-content:flex-start;gap:14px"><div class="ava">' + esc((cur || SHOP_NAME)[0].toUpperCase()) + '</div><div><h2 style="margin:0">' + esc(nm) + '</h2>' +
     '<div class="sub">Товаров: ' + l.length + (a ? ' · оценка ★ ' + a.toFixed(1) + ' / 5 (' + rr.length + ')' : ' · оценок пока нет') + '</div></div></div>' +
     (a ? '<div class="card"><div class="row"><b>Средняя оценка</b><b>' + a.toFixed(1) + ' / 5</b></div>' + meter(a) + '</div>' : '') +
     (info ? '<div class="card"><div style="font-size:14px;line-height:1.5;white-space:pre-line">' + esc(info) + '</div></div>' : '') +
-    '<button class="btn alt" style="margin-bottom:12px" data-w="' + (cur || MANAGER) + '">Написать продавцу</button><h2 style="margin:4px 2px 8px">Товары продавца</h2><div class="grid">' + l.map(cardH).join("") + '</div>';
+    '<button class="btn alt" style="margin-bottom:12px" data-w="' + (cur || MANAGER) + '">Написать продавцу</button><h2 style="margin:4px 2px 8px">Товары продавца</h2><div class="grid">' + l.map(cardH).join("") + '</div>' + sellerRevH(sv);
 }
 function vReviews(){
   const a = avg(REVIEWS);
@@ -508,6 +520,7 @@ function vProfMain(){
 
 function bind(r){
   r.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
+  r.querySelectorAll("[data-srate]").forEach(b => b.onclick = () => sendSellerReview(b.dataset.srate));
   r.querySelectorAll("[data-pt]").forEach(b => b.onclick = () => { ptab = b.dataset.pt; render(); });
   r.querySelectorAll("[data-th]").forEach(b => b.onclick = () => { theme = theme === "light" ? "dark" : "light"; try{ localStorage.setItem("theme", theme); }catch(e){} applyTheme(); render(); });
   r.querySelectorAll("[data-o]").forEach(b => b.onclick = () => go("product", +b.dataset.o));
