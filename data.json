@@ -1,0 +1,63 @@
+{
+ "products": [
+  {
+   "id": 1,
+   "name": "Telegram Stars 50⭐️",
+   "price": 90,
+   "game": "Telegram",
+   "cat": "Stars",
+   "emoji": "⭐",
+   "img": "https://i.ibb.co/RGVsVQ6x/IMG-4955.png"
+  },
+  {
+   "id": 2,
+   "name": "Telegram Stars 75⭐️",
+   "price": 120,
+   "game": "Telegram",
+   "cat": "Stars",
+   "emoji": "⭐",
+   "img": "https://i.ibb.co/5Xg6hyXk/0-A17715-F-E4-DB-444-E-8031-0547-EA1-B6046.png"
+  },
+  {
+   "id": 3,
+   "name": "Telegram Stars 100⭐️",
+   "price": 169,
+   "game": "Telegram",
+   "cat": "Stars",
+   "emoji": "⭐",
+   "img": "https://i.ibb.co/NgCwyBFP/IMG-4956.png"
+  },
+  {
+   "id": 4,
+   "name": "Telegram Stars 150⭐️",
+   "price": 220,
+   "game": "Telegram",
+   "cat": "Stars",
+   "emoji": "⭐",
+   "img": "https://i.ibb.co/VYCxQJjH/IMG-4998.png"
+  }
+ ],
+ "reviews": [],
+ "done": [],
+ "rejected": [
+  "AT7WJE"
+ ],
+ "games": [
+  {
+   "name": "Telegram",
+   "emoji": "✈️",
+   "img": "",
+   "sections": [
+    "Stars",
+    "Premium",
+    "Услуги"
+   ]
+  }
+ ],
+ "ad": {
+  "on": false,
+  "title": "",
+  "text": "",
+  "img": ""
+ }
+}
