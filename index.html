@@ -30,7 +30,7 @@ h2{font-size:17px;margin:0 0 8px}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),#ff9f43);border-radius:4px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .chip{font-size:12px;font-weight:700;padding:4px 10px;border-radius:12px}
-.chip.g{background:#2ecc7122;color:var(--gr)}.chip.b{background:#4c8dff22;color:var(--bl)}
+.chip.r{background:#ff5d7322;color:var(--rd)}.chip.g{background:#2ecc7122;color:var(--gr)}.chip.b{background:#4c8dff22;color:var(--bl)}
 .score{display:flex;gap:6px;margin:8px 0}
 .score button{flex:1;border:1px solid #ffffff1c;border-radius:10px;padding:10px 0;font-size:16px;font-weight:700;background:var(--sf2);color:var(--tx)}
 .score button.on{background:var(--ac);border-color:transparent}
@@ -72,6 +72,9 @@ const SHOP_NAME = "ASTERYX SHOP";
 const OWNER = "boxime";              // сюда приходят заказы
 const MANAGER = "asteryx_help";      // менеджер
 const ADMINS = ["boxime"];          // ники админов (без @, строчными)
+const ADMIN_IDS = [];               // числовые ID админов (виден в Профиле)
+const APP_VERSION = "3";
+const REASONS = ["Случайно","Проверка","Передумал","Ошибся в товаре","Долго ждать","Другое"];
 const SUPPORT = "asteryx_support";   // помощник и заявки продавцов
 const CURRENCY = "₽";
 const CAT = "Звёзды Telegram";
@@ -116,9 +119,9 @@ const $ = id => document.getElementById(id);
 const fmt = n => n.toLocaleString("ru-RU") + " " + CURRENCY;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const user = (tg.initDataUnsafe && tg.initDataUnsafe.user) || {};
-const isAdmin = !!(user.username && ADMINS.includes(user.username.toLowerCase()));
+const isAdmin = !!((user.username && ADMINS.includes(user.username.toLowerCase())) || (user.id && ADMIN_IDS.includes(user.id)));
 const cart = {};
-let view = "catalog", cur = null, pick = 0, q = "", sort = "def", cf = "all", favOnly = false, promo = "";
+let view = "catalog", cur = null, pick = 0, q = "", sort = "def", cf = "all", favOnly = false, promo = "", cancelId = null, cReason = "", cComment = "";
 
 function load(k){ try{ return JSON.parse(localStorage.getItem(k || "orders") || "[]"); }catch(e){ return []; } }
 function save(o, k){ try{ localStorage.setItem(k || "orders", JSON.stringify(o)); }catch(e){} }
@@ -130,7 +133,7 @@ const total = () => PRODUCTS.reduce((s, p) => s + (cart[p.id] || 0) * p.price, 0
 const revs = id => REVIEWS.filter(r => !id || !r.product || r.product === id);
 const avg = a => a.length ? a.reduce((s, r) => s + r.rating, 0) / a.length : 0;
 const meter = v => '<div class="bar"><i style="width:' + (v / 5 * 100) + '%"></i></div>';
-const bought = id => load().some(o => DONE_ORDERS.includes(o.id) && o.items.some(i => i.id === id));
+const bought = id => load().some(o => !o.cancelled && DONE_ORDERS.includes(o.id) && o.items.some(i => i.id === id));
 const pic = p => p.img ? '<img src="' + p.img + '" alt="" loading="lazy">' : p.emoji;
 const priceH = p => '<div class="price">' + (p.old ? '<s class="old">' + fmt(p.old) + '</s>' : '') + fmt(p.price) + '</div>';
 const badges = p => (p.old || p.hit) ? '<div class="badges">' + (p.old ? '<span>−' + Math.round((1 - p.price / p.old) * 100) + '%</span>' : '') + (p.hit ? '<span class="h">🔥 Хит</span>' : '') + '</div>' : '';
@@ -144,7 +147,7 @@ function change(id, d){
   tg.HapticFeedback && tg.HapticFeedback.selectionChanged();
   render();
 }
-function go(v, id){ view = v; cur = id || null; pick = 0; render(); window.scrollTo(0, 0); }
+function go(v, id){ view = v; cur = id || null; pick = 0; cancelId = null; render(); window.scrollTo(0, 0); }
 
 function qtyBlock(p){
   const n = cart[p.id] || 0;
@@ -211,19 +214,34 @@ function vReviews(){
 function vOrders(){
   const o = load().slice().reverse();
   return '<h1>Мои заказы</h1>' + (o.length ? o.map(x => {
-    const done = DONE_ORDERS.includes(x.id);
-    return '<div class="card"><div class="row"><b>Заказ №' + x.id + '</b><span class="chip ' + (done ? "g" : "b") + '">' + (done ? "Выполнено" : "В процессе") + '</span></div>' +
+    const done = DONE_ORDERS.includes(x.id) && !x.cancelled, st = x.cancelled ? ["r","Отменён"] : done ? ["g","Выполнено"] : ["b","В процессе"];
+    let h = '<div class="card"><div class="row"><b>Заказ №' + x.id + '</b><span class="chip ' + st[0] + '">' + st[1] + '</span></div>' +
       '<div class="sub" style="margin:4px 0 8px">' + esc(x.date) + '</div>' +
       x.items.map(i => '<div class="row sub" style="color:var(--tx)"><span>' + esc(i.name) + ' × ' + i.qty + '</span><span>' + fmt(i.price * i.qty) + '</span></div>').join("") +
-      '<div class="row" style="margin-top:8px"><span>Итого</span><b class="price">' + fmt(x.sum) + '</b></div></div>';
+      '<div class="row" style="margin-top:8px"><span>Итого</span><b class="price">' + fmt(x.sum) + '</b></div>';
+    if (x.cancelled) h += '<div class="sub" style="margin-top:8px">Причина отмены: ' + esc(x.reason) + (x.comment ? ' — ' + esc(x.comment) : '') + '</div>';
+    else if (!done) h += cancelId === x.id
+      ? '<div style="margin-top:12px"><b style="font-size:14px">Причина отмены</b><div class="chips" style="flex-wrap:wrap;margin:8px 0">' + REASONS.map(r => '<button data-cr="' + r + '" class="' + (cReason === r ? "on" : "") + '">' + r + '</button>').join("") +
+        '</div><textarea class="inp" id="cc" placeholder="Комментарий (обязателен для «Другое»)">' + esc(cComment) + '</textarea><div class="gap" style="margin-top:8px"><button class="btn" data-cok="' + x.id + '">Подтвердить отмену</button><button class="btn alt" data-cno="1">Назад</button></div></div>'
+      : '<button class="btn alt" style="margin-top:12px" data-cx="' + x.id + '">Отменить заказ</button>';
+    return h + '</div>';
   }).join("") : '<div class="empty">Заказов пока нет</div>');
+}
+function cancelOrder(id){
+  const c = cComment.trim(), w = m => tg.showAlert ? tg.showAlert(m) : alert(m);
+  if (!cReason) return w("Выберите причину отмены");
+  if (cReason === "Другое" && !c) return w("Опишите причину в комментарии");
+  const o = load(), x = o.find(i => i.id === id); if (!x) return;
+  x.cancelled = true; x.reason = cReason; x.comment = c; save(o);
+  const t = "Отмена заказа №" + id + "\nПричина: " + cReason + (c ? "\nКомментарий: " + c : "") + (user.username ? "\nМой ник: @" + user.username : "");
+  cancelId = null; render(); chat(OWNER, t);
 }
 function vInfo(){
   const ol = a => '<ol class="tx">' + a.map(x => '<li>' + esc(x) + '</li>').join("") + '</ol>';
   return '<h1>Инфо</h1><div class="card"><h2>Как это работает</h2>' + ol(HOW) + '</div>' +
     '<div class="card"><h2>Частые вопросы</h2>' + FAQ.map(f => '<details><summary>' + esc(f[0]) + '</summary><div>' + esc(f[1]) + '</div></details>').join("") + '</div>' +
     '<div class="card"><h2>Правила площадки</h2>' + ol(RULES) + '</div><div class="card"><h2>Условия для продавцов</h2>' + ol(SELLER_TERMS) + '</div>' +
-    '<div class="gap"><button class="btn" data-w="' + SUPPORT + '" data-t="Здравствуйте! Хочу продавать свой товар в ASTERYX SHOP. Что для этого нужно?">Продать свой товар</button><button class="btn alt" data-w="' + SUPPORT + '">Чат поддержки</button></div>';
+    '<div class="gap">' + (isAdmin ? '<button class="btn" data-go="admin">🛠 Админ-панель</button>' : '<button class="btn" data-w="' + SUPPORT + '" data-t="Здравствуйте! Хочу продавать свой товар в ASTERYX SHOP. Что для этого нужно?">Продать свой товар</button><button class="btn alt" data-w="' + SUPPORT + '">Чат поддержки</button>') + '</div>';
 }
 function vAdmin(){
   if (!isAdmin) return '<div class="empty">Нет доступа</div>';
@@ -265,10 +283,11 @@ function vProfile(){
   const nm = user.first_name || "Гость";
   return '<h1>Профиль</h1><div class="card row" style="justify-content:flex-start;gap:14px"><div class="ava">' +
     (user.photo_url ? '<img src="' + esc(user.photo_url) + '" alt="">' : esc(nm[0].toUpperCase())) + '</div><div><h2 style="margin:0">' + esc(nm) + '</h2><div class="sub">' +
-    (user.username ? '@' + esc(user.username) : 'Профиль берётся из вашего Telegram') + '</div></div></div>' +
-    '<div class="gap">' + (isAdmin ? '<button class="btn" data-go="admin">🛠 Админ-панель</button>' : '') + '<button class="btn" data-w="' + SUPPORT + '" data-t="Здравствуйте! Хочу продавать свой товар в ASTERYX SHOP. Что для этого нужно?">Продать свой товар</button>' +
+    (user.username ? '@' + esc(user.username) : 'Ник не указан') + (user.id ? ' · ID ' + user.id : '') + '</div></div></div>' +
+    (user.id ? '' : '<div class="card"><div class="sub">Профиль не определён. Откройте магазин кнопкой в боте @asteryxbot, иначе админ-панель не появится.</div></div>') +
+    '<div class="gap">' + (isAdmin ? '<button class="btn" data-go="admin">🛠 Админ-панель</button>' : '<button class="btn" data-w="' + SUPPORT + '" data-t="Здравствуйте! Хочу продавать свой товар в ASTERYX SHOP. Что для этого нужно?">Продать свой товар</button>') +
     '<button class="btn alt" data-w="' + SUPPORT + '">Чат поддержки</button>' +
-    '<button class="btn alt" data-w="' + MANAGER + '">Написать менеджеру</button></div>';
+    '<button class="btn alt" data-w="' + MANAGER + '">Написать менеджеру</button></div><div class="sub" style="text-align:center;margin-top:14px">Версия ' + APP_VERSION + '</div>';
 }
 
 function bind(r){
@@ -280,6 +299,10 @@ function bind(r){
   r.querySelectorAll("[data-w]").forEach(b => b.onclick = () => chat(b.dataset.w, b.dataset.t));
   r.querySelectorAll("[data-cf]").forEach(b => b.onclick = () => { cf = b.dataset.cf; favOnly = false; render(); });
   r.querySelectorAll("[data-fo]").forEach(b => b.onclick = () => { favOnly = !favOnly; render(); });
+  r.querySelectorAll("[data-cx]").forEach(b => b.onclick = () => { cancelId = b.dataset.cx; cReason = ""; cComment = ""; render(); });
+  r.querySelectorAll("[data-cr]").forEach(b => b.onclick = () => { cReason = b.dataset.cr; const y = scrollY; render(); scrollTo(0, y); });
+  r.querySelectorAll("[data-cno]").forEach(b => b.onclick = () => { cancelId = null; render(); });
+  r.querySelectorAll("[data-cok]").forEach(b => b.onclick = () => cancelOrder(b.dataset.cok));
   r.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { pick = +b.dataset.s; const y = scrollY; render(); scrollTo(0, y); });
   r.querySelectorAll("[data-rate]").forEach(b => b.onclick = () => {
     if (!pick) return tg.showAlert ? tg.showAlert("Выберите оценку от 1 до 5") : 0;
@@ -295,6 +318,7 @@ function render(){
   $("nav").innerHTML = tabs.map(t => '<button data-go="' + t[0] + '" class="' + (act === t[0] ? "on" : "") + '"><b>' + t[1] + '</b>' + t[2] + '</button>').join("");
   bind(document);
   document.querySelectorAll("[data-g]").forEach(b => b.onclick = () => b.dataset.g === "copy" ? copyOut() : gen(b.dataset.g));
+  if ($("cc")) $("cc").oninput = e => { cComment = e.target.value; };
   if ($("q")){
     $("q").oninput = e => { q = e.target.value; $("list").innerHTML = listH(); bind($("list")); };
     $("so").onchange = e => { sort = e.target.value; $("list").innerHTML = listH(); bind($("list")); };
