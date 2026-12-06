@@ -216,7 +216,35 @@ function save(o, k){ try{ localStorage.setItem(k || "orders", JSON.stringify(o))
 let favs = load("favs");
 const isFav = id => favs.includes(id);
 function toggleFav(id){ favs = isFav(id) ? favs.filter(x => x !== id) : favs.concat(id); save(favs, "favs"); tg.HapticFeedback && tg.HapticFeedback.selectionChanged(); render(); }
-function chat(u, t){ tg.openTelegramLink("https://t.me/" + u + (t ? "?text=" + encodeURIComponent(t) : "")); }
+function chat(u, t){
+  if (API_URL){
+    if ([MANAGER, SUPPORT, OWNER].includes(u)) return openThread("support:" + user.id);
+    return api("/api/chat/open", {seller:u}).then(r => r.error ? tg.showAlert(r.error) : openThread(r.thread)).catch(() => tg.showAlert("Нет связи с магазином"));
+  }
+  tg.openTelegramLink("https://t.me/" + u + (t ? "?text=" + encodeURIComponent(t) : ""));
+}
+let chats = [], thread = null, msgs = [];
+async function loadChats(){ if (!API_URL || !user.id) return; try{ const r = await api("/api/chats"); chats = r.chats || []; }catch(e){} }
+async function openThread(id){ if (!chats.find(c => c.id === id)) await loadChats(); thread = id; msgs = []; go("chat"); pollChat(); }
+const msgsH = () => msgs.length ? msgs.map(m => '<div class="card" style="' + (m.mine ? 'margin-left:36px;background:var(--sf2)' : 'margin-right:36px') + '"><div class="sub">' + esc(m.name) + ' · ' + new Date(m.created * 1000).toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit"}) + '</div><div style="white-space:pre-wrap;font-size:14px;margin-top:4px">' + esc(m.text) + '</div></div>').join("") : '<div class="empty">Сообщений пока нет</div>';
+function vChats(){
+  return '<h1>Чаты</h1>' + (!API_URL ? '<div class="empty">Чаты заработают после подключения API бота.</div>' : chats.length ? chats.map(c => '<div class="card" data-ch="' + esc(c.id) + '"><div class="row"><b>' + esc(c.title) + '</b>' + (c.unread ? '<span class="chip r">' + c.unread + '</span>' : '') + '</div><div class="sub" style="margin-top:4px">' + esc(c.last || "Сообщений пока нет") + '</div></div>').join("") : '<div class="empty">Загрузка…</div>');
+}
+function vChat(){
+  const c = chats.find(x => x.id === thread) || {title:"Чат"};
+  return '<button class="back" data-go="chats">‹ Чаты</button><h1>' + esc(c.title) + '</h1><div id="msgs">' + msgsH() + '</div>' +
+    (c.readonly ? '' : '<div class="tools" style="position:fixed;left:12px;right:12px;bottom:calc(64px + env(safe-area-inset-bottom,0px));background:var(--bg);padding:6px 0;margin:0"><input class="inp" id="mi" placeholder="Сообщение"><button class="btn" style="width:80px" data-send="1">➤</button></div>');
+}
+async function pollChat(){
+  if (view !== "chat" || !thread) return;
+  try{ const r = await api("/api/chat?thread=" + encodeURIComponent(thread)); if (r.messages){ const n = msgs.length; msgs = r.messages; const e = $("msgs"); if (e && n !== msgs.length){ e.innerHTML = msgsH(); scrollTo(0, document.body.scrollHeight); } } }catch(e){}
+}
+async function sendMsg(){
+  const i = $("mi"), t = i ? i.value.trim() : ""; if (!t) return; i.value = "";
+  try{ const r = await api("/api/chat/send", {thread, text:t}); if (r.error) tg.showAlert(r.error); }catch(e){ tg.showAlert("Нет связи с магазином"); }
+  pollChat();
+}
+setInterval(pollChat, 4000);
 const total = () => PRODUCTS.reduce((s, p) => s + (cart[p.id] || 0) * p.price, 0);
 const revs = id => REVIEWS.filter(r => !id || !r.product || r.product === id);
 const avg = a => a.length ? a.reduce((s, r) => s + r.rating, 0) / a.length : 0;
@@ -260,7 +288,7 @@ function change(id, d){
   tg.HapticFeedback && tg.HapticFeedback.selectionChanged();
   render();
 }
-function go(v, id){ view = v; cur = id || null; pick = 0; cancelId = null; render(); window.scrollTo(0, 0); }
+function go(v, id){ view = v; cur = id || null; pick = 0; cancelId = null; render(); window.scrollTo(0, 0); if (v === "chats") loadChats().then(() => { if (view === "chats") render(); }); }
 
 function qtyBlock(p){
   const n = cart[p.id] || 0;
@@ -521,6 +549,8 @@ function vProfMain(){
 function bind(r){
   r.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
   r.querySelectorAll("[data-srate]").forEach(b => b.onclick = () => sendSellerReview(b.dataset.srate));
+  r.querySelectorAll("[data-ch]").forEach(b => b.onclick = () => openThread(b.dataset.ch));
+  r.querySelectorAll("[data-send]").forEach(b => b.onclick = sendMsg);
   r.querySelectorAll("[data-pt]").forEach(b => b.onclick = () => { ptab = b.dataset.pt; render(); });
   r.querySelectorAll("[data-th]").forEach(b => b.onclick = () => { theme = theme === "light" ? "dark" : "light"; try{ localStorage.setItem("theme", theme); }catch(e){} applyTheme(); render(); });
   r.querySelectorAll("[data-o]").forEach(b => b.onclick = () => go("product", +b.dataset.o));
@@ -547,10 +577,10 @@ function bind(r){
   });
 }
 function render(){
-  const v = {catalog:vCatalog, product:vProduct, seller:vSeller, reviews:vReviews, orders:vOrders, info:vInfo, profile:vProfile, admin:vAdmin}[view]();
+  const v = {catalog:vCatalog, product:vProduct, seller:vSeller, reviews:vReviews, orders:vOrders, info:vInfo, profile:vProfile, admin:vAdmin, chats:vChats, chat:vChat}[view]();
   $("app").innerHTML = v;
-  const tabs = [["catalog","✨","Каталог"],["reviews","💬","Отзывы"],["orders","📦","Заказы"],["info","ℹ️","Инфо"],["profile","👤","Профиль"]];
-  const act = (view === "product" || view === "seller") ? "catalog" : view === "admin" ? "profile" : view;
+  const tabs = [["catalog","✨","Каталог"],["reviews","💬","Отзывы"],["orders","📦","Заказы"],["info","ℹ️","Инфо"],["chats","✉️","Чаты"],["profile","👤","Профиль"]];
+  const act = (view === "product" || view === "seller") ? "catalog" : view === "admin" ? "profile" : view === "chat" ? "chats" : view;
   $("nav").innerHTML = tabs.map(t => '<button data-go="' + t[0] + '" class="' + (act === t[0] ? "on" : "") + '"><b>' + t[1] + '</b>' + t[2] + '</button>').join("");
   bind(document);
   document.querySelectorAll("[data-g]").forEach(b => b.onclick = () => adminAct(b.dataset.g, b.dataset.id));
@@ -565,7 +595,7 @@ function render(){
   }
   const t = total();
   if (t > 0){ tg.MainButton.setText("Оформить заказ · " + fmt(t)); tg.MainButton.show(); } else tg.MainButton.hide();
-  (view === "product" || view === "seller" || view === "admin" || (view === "catalog" && gm)) ? tg.BackButton.show() : tg.BackButton.hide();
+  (view === "product" || view === "seller" || view === "admin" || view === "chat" || (view === "catalog" && gm)) ? tg.BackButton.show() : tg.BackButton.hide();
 }
 
 function send(){
@@ -584,7 +614,7 @@ tg.MainButton.onClick(() => {
   if (tg.showConfirm) tg.showConfirm("Отправить заказ на " + fmt(total()) + "?", ok => { if (ok) send(); });
   else send();
 });
-tg.BackButton.onClick(() => { if (view === "catalog"){ gm = null; cf = "all"; q = ""; render(); } else go(view === "admin" ? "profile" : "catalog"); });
+tg.BackButton.onClick(() => { if (view === "catalog"){ gm = null; cf = "all"; q = ""; render(); } else go(view === "admin" ? "profile" : view === "chat" ? "chats" : "catalog"); });
 render();
 loadData().then(syncApi).then(render);
 </script>
