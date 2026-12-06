@@ -68,7 +68,16 @@ textarea.inp{min-height:80px;resize:vertical}
 .adx{position:absolute;top:8px;right:8px;width:32px;height:32px;border:0;border-radius:50%;background:#0b0d1fb3;color:#fff;font-size:16px;z-index:2}
 .adbar{height:4px;background:#ffffff1c}.adbar i{display:block;height:100%;background:var(--ac);animation:ab 5s linear forwards}
 @keyframes ab{from{width:100%}to{width:0}}@keyframes fi{from{opacity:0}to{opacity:1}}
-.bn{border-radius:16px;overflow:hidden;background:var(--sf);border:1px solid #ffffff12;margin-bottom:12px}.bn img{width:100%;display:block;max-height:220px;object-fit:cover}.bn .t{padding:12px 14px 14px}
+.bn{position:relative;border-radius:18px;overflow:hidden;margin-bottom:12px;background:var(--sf2)}
+.bt{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}.bt::-webkit-scrollbar{display:none}
+.bs{flex:0 0 100%;scroll-snap-align:start;position:relative;aspect-ratio:1.6;background:var(--ac)}
+.bs img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bs .cap{position:absolute;left:0;right:0;bottom:0;padding:34px 16px 22px;background:linear-gradient(transparent,#05061acc)}
+.cap b{display:block;font-size:19px;margin-bottom:2px}.cap span{font-size:13px;color:#e4e6ff;white-space:pre-line}
+.bg{position:absolute;left:12px;right:12px;bottom:9px;display:flex;gap:4px;z-index:3}
+.bg i{flex:1;height:3px;border-radius:2px;background:#ffffff55;overflow:hidden;position:relative}
+.bg i::after{content:"";position:absolute;inset:0;background:#fff;transform:scaleX(0);transform-origin:left}
+.bg i.d::after{transform:scaleX(1)}.bg i.a::after{animation:bf 5s linear forwards}@keyframes bf{to{transform:scaleX(1)}}
 </style>
 </head>
 <body>
@@ -81,7 +90,7 @@ const OWNER = "boxime";              // сюда приходят заказы
 const MANAGER = "asteryx_help";      // менеджер
 const ADMINS = ["boxime"];          // ники админов (без @, строчными)
 const ADMIN_IDS = [];               // числовые ID админов (виден в Профиле)
-const APP_VERSION = "5";
+const APP_VERSION = "6";
 const REASONS = ["Случайно","Проверка","Передумал","Ошибся в товаре","Долго ждать","Другое"];
 const SUPPORT = "asteryx_support";   // помощник и заявки продавцов
 const CURRENCY = "₽";
@@ -102,7 +111,7 @@ const SELLERS = {};
 /* Игры и разделы. Новые игры и разделы удобнее добавлять в Админ-панели */
 const GAMES = [{name:"Telegram", emoji:"✈️", img:"", sections:["Stars","Premium","Услуги"]}];
 const REJECTED_ORDERS = [];
-const AD = {on:false, title:"", text:"", img:""};   // всплывающая реклама (5 сек)
+const BANNERS = [];   // баннеры на главной: {img, title, text, url}; удобнее добавлять в Админ-панели
 const GH_REPO = "brtxv/ASTERYX-SHOP";
 const DEFAULT_ABOUT = "Звёзды Telegram — внутренняя валюта мессенджера. Ими оплачивают цифровые товары, подарки и подписки в ботах и мини-приложениях, а также поддерживают авторов.";
 /* Отзывы (только настоящие). product: id товара или 0 для всех.
@@ -155,7 +164,7 @@ const gameOf = p => p.game || GAMES[0].name;
 const secs = g => { const G = GAMES.find(x => x.name === g); return [...new Set([...(G ? G.sections : []), ...PRODUCTS.filter(p => gameOf(p) === g).map(p => p.cat)])].filter(Boolean); };
 const secOpts = g => secs(g).map(x => '<option>' + esc(x) + '</option>').join("");
 const tokGet = () => { try{ return localStorage.getItem("ghtok") || ""; }catch(e){ return ""; } };
-const snap = () => ({products:PRODUCTS, reviews:REVIEWS, done:DONE_ORDERS, rejected:REJECTED_ORDERS, games:GAMES, ad:AD});
+const snap = () => ({products:PRODUCTS, reviews:REVIEWS, done:DONE_ORDERS, rejected:REJECTED_ORDERS, games:GAMES, banners:BANNERS});
 function applyData(d){
   if (!d) return;
   if (Array.isArray(d.products)) PRODUCTS.splice(0, PRODUCTS.length, ...d.products);
@@ -163,7 +172,8 @@ function applyData(d){
   if (Array.isArray(d.done)) DONE_ORDERS.splice(0, DONE_ORDERS.length, ...d.done);
   if (Array.isArray(d.rejected)) REJECTED_ORDERS.splice(0, REJECTED_ORDERS.length, ...d.rejected);
   if (Array.isArray(d.games) && d.games.length) GAMES.splice(0, GAMES.length, ...d.games);
-  if (d.ad) Object.assign(AD, d.ad);
+  if (Array.isArray(d.banners)) BANNERS.splice(0, BANNERS.length, ...d.banners);
+  else if (d.ad && (d.ad.title || d.ad.img || d.ad.text)) BANNERS.splice(0, BANNERS.length, {img:d.ad.img, title:d.ad.title, text:d.ad.text});
 }
 const sellerOf = p => p.seller || null;
 
@@ -205,12 +215,29 @@ function listH(){
 function gamesH(){
   return '<div class="grid">' + GAMES.map(g => '<div class="item" data-gm="' + esc(g.name) + '"><div class="pic">' + (g.img ? '<img src="' + esc(g.img) + '" alt="" loading="lazy">' : esc(g.emoji || "🎮")) + '</div><div class="info"><div class="name"><b>' + esc(g.name) + '</b></div><div class="sub">Товаров: ' + PRODUCTS.filter(p => gameOf(p) === g.name).length + '</div></div></div>').join("") + '</div>';
 }
-const bannerH = () => (AD.on && (AD.img || AD.title || AD.text)) ? '<div class="bn">' + (AD.img ? '<img src="' + esc(AD.img) + '" alt="" onerror="this.style.display=\'none\'">' : '') + ((AD.title || AD.text) ? '<div class="t"><h2>' + esc(AD.title || "") + '</h2><div class="sub" style="white-space:pre-line">' + esc(AD.text || "") + '</div></div>' : '') + '</div>' : '';
-const bodyH = () => (!gm && !q && !favOnly) ? bannerH() + gamesH() : listH();
+const homeNow = () => !gm && !q && !favOnly;
+const bannerH = () => BANNERS.length ? '<div class="bn" id="bn"><div class="bt" id="bt">' + BANNERS.map((b, n) => '<div class="bs"' + (b.url ? ' data-bu="' + n + '"' : '') + '>' + (b.img ? '<img src="' + esc(b.img) + '" alt="" onerror="this.style.display=\'none\'">' : '') + ((b.title || b.text) ? '<div class="cap"><b>' + esc(b.title || "") + '</b><span>' + esc(b.text || "") + '</span></div>' : '') + '</div>').join("") + '</div>' + (BANNERS.length > 1 ? '<div class="bg">' + BANNERS.map(() => '<i></i>').join("") + '</div>' : '') + '</div>' : '';
+const bodyH = () => homeNow() ? gamesH() : listH();
+let bTimer = null;
+function initBanner(){
+  clearInterval(bTimer);
+  const t = $("bt"); if (!t) return;
+  const segs = [...$("bn").querySelectorAll(".bg i")], n = segs.length; let idx = 0;
+  const wd = () => t.clientWidth || 1;
+  const mark = k => { idx = k; segs.forEach((e, m) => e.className = m < k ? "d" : m === k ? "a" : ""); };
+  mark(0); if (n < 2) return;
+  const arm = () => { clearInterval(bTimer); bTimer = setInterval(() => t.scrollTo({left:((idx + 1) % n) * wd(), behavior:"smooth"}), 5000); };
+  t.onscroll = () => { const k = Math.round(t.scrollLeft / wd()); if (k !== idx){ mark(k); arm(); } };
+  arm();
+}
+function refresh(){
+  $("list").innerHTML = bodyH(); bind($("list"));
+  $("bnw").innerHTML = homeNow() ? bannerH() : ""; bind($("bnw")); initBanner();
+}
 function vCatalog(){
   const sc = gm ? secs(gm) : [];
   return (gm ? '<button class="back" data-gmback="1">‹ Все игры</button>' : '') + '<h1>' + (gm ? esc(gm) : '⭐ ' + SHOP_NAME) + '</h1><div class="tools"><input class="inp" id="q" placeholder="Поиск" value="' + esc(q) + '"><select class="inp" id="so">' +
-    [["def","По умолчанию"],["up","Цена ↑"],["down","Цена ↓"],["rate","По рейтингу"]].map(o => '<option value="' + o[0] + '"' + (sort === o[0] ? " selected" : "") + '>' + o[1] + '</option>').join("") + '</select></div>' +
+    [["def","По умолчанию"],["up","Цена ↑"],["down","Цена ↓"],["rate","По рейтингу"]].map(o => '<option value="' + o[0] + '"' + (sort === o[0] ? " selected" : "") + '>' + o[1] + '</option>').join("") + '</select></div><div id="bnw">' + (homeNow() ? bannerH() : '') + '</div>' +
     '<div class="chips">' + (sc.length ? '<button data-cf="all" class="' + (cf === "all" && !favOnly ? "on" : "") + '">Все</button>' + sc.map(x => '<button data-cf="' + esc(x) + '" class="' + (cf === x && !favOnly ? "on" : "") + '">' + esc(x) + '</button>').join("") : '') +
     '<button data-fo="1" class="' + (favOnly ? "on" : "") + '">♥ Избранное</button></div><div id="list">' + bodyH() + '</div>' +
     '<div class="card" style="margin-top:12px"><h2>🎟 Промокод</h2><input class="inp" id="pc" placeholder="Введите промокод" value="' + esc(promo) + '"><div class="sub" style="margin-top:6px">Код добавится в заказ, менеджер применит скидку при проверке.</div></div>';
@@ -287,7 +314,8 @@ function vAdmin(){
     '<div class="card"><h2>Новый товар</h2><select class="inp" id="a_game">' + gOpt + '</select><select class="inp" id="a_cat">' + secOpts(GAMES[0].name) + '</select>' + i("a_name", "Название") + i("a_price", "Цена", "numeric") + i("a_old", "Старая цена (для акции)", "numeric") + i("a_emoji", "Эмодзи") + i("a_img", "Ссылка на картинку") + i("a_seller", "Продавец, например @nick (пусто = магазин)") +
       '<textarea class="inp" id="a_about" placeholder="Описание (необязательно)"></textarea><label><input type="checkbox" id="a_hit"> Значок «Хит»</label><button class="btn" data-g="prod">Добавить товар</button></div>' +
     '<div class="card"><h2>Новый отзыв</h2><select class="inp" id="r_p"><option value="0">Все товары</option>' + pOpt + '</select>' + i("r_name", "Имя") + i("r_rate", "Оценка 1–5", "numeric") + '<textarea class="inp" id="r_text" placeholder="Текст отзыва"></textarea><button class="btn" data-g="rev">Добавить отзыв</button></div>' +
-    '<div class="card"><h2>Всплывающая реклама (5 сек)</h2>' + i("ad_title", "Заголовок", 0, AD.title) + '<textarea class="inp" id="ad_text" placeholder="Текст: акции, скидки">' + esc(AD.text || "") + '</textarea>' + i("ad_img", "Ссылка на фото", 0, AD.img) + '<label><input type="checkbox" id="ad_on"' + (AD.on ? " checked" : "") + '> Показывать (окно при входе и баннер на главной)</label><div class="sub" style="margin-bottom:8px">Нужна прямая ссылка на фото, заканчивающаяся на .png или .jpg</div><button class="btn" data-g="ad">Сохранить рекламу</button><button class="btn alt" style="margin-top:8px" data-g="adtest">Показать окно сейчас</button></div>' +
+    '<div class="card"><h2>Баннеры на главной</h2><div class="sub" style="margin-bottom:8px">Листаются по кругу каждые 5 секунд. Нужна прямая ссылка на фото (.png или .jpg).</div>' + i("bn_img", "Ссылка на фото") + i("bn_title", "Заголовок") + '<textarea class="inp" id="bn_text" placeholder="Текст: акции, скидки"></textarea>' + i("bn_url", "Ссылка при нажатии (необязательно)") + '<button class="btn" data-g="bn">Добавить баннер</button>' +
+      BANNERS.map((b, n) => '<div class="row" style="padding:10px 0 0"><span class="sub" style="color:var(--tx)">' + (n + 1) + '. ' + esc(b.title || b.img || "баннер") + '</span><button class="chip r" style="border:0" data-g="bndel" data-id="' + n + '">Удалить</button></div>').join("") + '</div>' +
     '<div class="card"><h2>Игры и разделы</h2>' + i("g_name", "Новая игра") + i("g_emoji", "Эмодзи") + i("g_img", "Ссылка на картинку игры") + '<button class="btn" data-g="game" style="margin-bottom:14px">Добавить игру</button><select class="inp" id="s_game">' + gOpt + '</select>' + i("s_name", "Новый раздел: Валюта, Аккаунты, Услуги…") + '<button class="btn" data-g="sec">Добавить раздел</button></div>' +
     '<div class="card"><h2>Товары</h2>' + (PRODUCTS.length ? PRODUCTS.map(p => '<div class="row" style="padding:6px 0"><span class="sub" style="color:var(--tx)">' + esc(p.name) + '</span><button class="chip r" style="border:0" data-g="del" data-id="' + p.id + '">Удалить</button></div>').join("") : '<div class="sub">Пусто</div>') + '</div></div>';
 }
@@ -326,8 +354,8 @@ function adminAct(k, id){
     if (!o.name || !o.text || r < 1 || r > 5) return w("Укажите имя, оценку 1–5 и текст");
     return publish(() => REVIEWS.push(o));
   }
-  if (k === "ad"){ const a = {on:$("ad_on").checked, title:v("ad_title"), text:v("ad_text"), img:v("ad_img")}; return publish(() => Object.assign(AD, a)); }
-  if (k === "adtest") return startAd({title:v("ad_title"), text:v("ad_text"), img:v("ad_img")});
+  if (k === "bn"){ const b = {img:v("bn_img"), title:v("bn_title"), text:v("bn_text"), url:v("bn_url")}; if (!b.img && !b.title && !b.text) return w("Добавьте фото или текст"); return publish(() => BANNERS.push(b)); }
+  if (k === "bndel") return publish(() => BANNERS.splice(+id, 1));
   if (k === "game"){
     const g = {name:v("g_name"), emoji:v("g_emoji") || "🎮", img:v("g_img"), sections:[]};
     if (!g.name) return w("Введите название игры");
@@ -352,16 +380,6 @@ function loadData(){
     .then(d => { dataState = "загружены"; applyData(d); render(); })
     .catch(() => { dataState = "не найдены"; });
 }
-function startAd(a){
-  const t = a || AD;
-  if (!a && !AD.on) return;
-  if (!(t.title || t.img || t.text)) return;
-  const old = $("ad"); if (old && old.remove) old.remove();
-  const d = document.createElement("div"); d.id = "ad";
-  d.innerHTML = '<div class="adc"><button class="adx" id="adx">✕</button>' + (t.img ? '<img src="' + esc(t.img) + '" alt="" onerror="this.style.display=\'none\'">' : '') + '<div class="adt"><h2>' + esc(t.title || "") + '</h2><div style="white-space:pre-line">' + esc(t.text || "") + '</div></div><div class="adbar"><i></i></div></div>';
-  document.body.appendChild(d);
-  const close = () => d.remove(); $("adx").onclick = close; d.onclick = e => { if (e.target === d) close(); }; setTimeout(close, 5000);
-}
 function vProfile(){
   const nm = user.first_name || "Гость";
   return '<h1>Профиль</h1><div class="card row" style="justify-content:flex-start;gap:14px"><div class="ava">' +
@@ -383,6 +401,7 @@ function bind(r){
   r.querySelectorAll("[data-cf]").forEach(b => b.onclick = () => { cf = b.dataset.cf; favOnly = false; render(); });
   r.querySelectorAll("[data-fo]").forEach(b => b.onclick = () => { favOnly = !favOnly; render(); });
   r.querySelectorAll("[data-gm]").forEach(b => b.onclick = () => { gm = b.dataset.gm; cf = "all"; q = ""; favOnly = false; render(); scrollTo(0, 0); });
+  r.querySelectorAll("[data-bu]").forEach(b => b.onclick = () => { const u = (BANNERS[+b.dataset.bu] || {}).url; if (!u) return; /^https:\/\/t\.me\//.test(u) ? tg.openTelegramLink(u) : (tg.openLink ? tg.openLink(u) : window.open(u)); });
   r.querySelectorAll("[data-gmback]").forEach(b => b.onclick = () => { gm = null; cf = "all"; q = ""; favOnly = false; render(); });
   r.querySelectorAll("[data-cx]").forEach(b => b.onclick = () => { cancelId = b.dataset.cx; cReason = ""; cComment = ""; render(); });
   r.querySelectorAll("[data-cr]").forEach(b => b.onclick = () => { cReason = b.dataset.cr; const y = scrollY; render(); scrollTo(0, y); });
@@ -406,9 +425,10 @@ function render(){
   $("nav").querySelectorAll("button").forEach(b => b.onclick = () => { if (b.dataset.go === "catalog" && view === "catalog"){ gm = null; cf = "all"; q = ""; favOnly = false; } go(b.dataset.go); });
   if ($("a_game")) $("a_game").onchange = e => { $("a_cat").innerHTML = secOpts(e.target.value); };
   if ($("cc")) $("cc").oninput = e => { cComment = e.target.value; };
+  initBanner();
   if ($("q")){
-    $("q").oninput = e => { q = e.target.value; $("list").innerHTML = bodyH(); bind($("list")); };
-    $("so").onchange = e => { sort = e.target.value; $("list").innerHTML = bodyH(); bind($("list")); };
+    $("q").oninput = e => { q = e.target.value; refresh(); };
+    $("so").onchange = e => { sort = e.target.value; refresh(); };
     $("pc").oninput = e => { promo = e.target.value.trim(); };
   }
   const t = total();
@@ -433,7 +453,7 @@ tg.MainButton.onClick(() => {
 });
 tg.BackButton.onClick(() => { if (view === "catalog"){ gm = null; cf = "all"; q = ""; render(); } else go(view === "admin" ? "profile" : "catalog"); });
 render();
-loadData().then(() => startAd());
+loadData();
 </script>
 </body>
 </html>
