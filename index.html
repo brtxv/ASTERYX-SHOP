@@ -99,6 +99,34 @@ textarea.inp{min-height:80px;resize:vertical}
 [data-theme=light] .nav button.on{color:#5b3df5}
 [data-theme=light] .card,[data-theme=light] .item,[data-theme=light] .stat div{border-color:#0000001a}
 [data-theme=light] .inp,[data-theme=light] .chips button,[data-theme=light] .score button{border-color:#0000001f}
+
+/* ===== живое оформление ===== */
+@keyframes up{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes aur{to{transform:translate(5%,-4%) scale(1.15)}}
+@keyframes hue{to{background-position:300% 0}}
+@keyframes bob{50%{transform:translateY(-4px)}}
+@keyframes shine{0%,55%{left:-60%}100%{left:130%}}
+@keyframes ring{0%{box-shadow:0 0 0 0 #7c5cff88}100%{box-shadow:0 0 0 30px #7c5cff00}}
+@keyframes glow{50%{box-shadow:0 0 14px #ff9f43aa}}
+body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;background:radial-gradient(520px 380px at 15% 8%,#7c5cff40,transparent),radial-gradient(480px 340px at 88% 55%,#29d3ff30,transparent),radial-gradient(440px 320px at 25% 98%,#ff5d7324,transparent);animation:aur 14s ease-in-out infinite alternate}
+[data-theme=light] body::before{opacity:.35}
+h1{background:linear-gradient(90deg,#7c5cff,#29d3ff,#a78bff,#7c5cff);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;animation:hue 8s linear infinite}
+.card,.item,.mn,.stat div{background:linear-gradient(160deg,#ffffff0d,#ffffff03),var(--sf);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.btn,.item,.mn,.chips button,.card{transition:transform .18s,box-shadow .25s,opacity .2s}
+.btn:active,.item:active,.mn:active,.chips button:active{transform:scale(.96)}
+.btn:not(.alt){position:relative;overflow:hidden;box-shadow:0 6px 20px #7c5cff44}
+.btn:not(.alt)::after{content:"";position:absolute;top:0;left:-60%;width:38%;height:100%;background:linear-gradient(100deg,transparent,#ffffff45,transparent);transform:skewX(-20deg);animation:shine 3.6s infinite}
+.item{box-shadow:0 6px 18px #0000002e}.item .pic img{transition:transform .5s}.item:active .pic img{transform:scale(1.08)}
+.badges span.h{animation:glow 2.2s infinite}.price{text-shadow:0 0 16px #ffc94d44}
+.bn{box-shadow:0 10px 30px #7c5cff33}
+#nav button.on b{display:inline-block;animation:bob 2.4s ease-in-out infinite;filter:drop-shadow(0 0 8px #7c5cffaa)}
+#app.in>*{animation:up .5s cubic-bezier(.2,.8,.2,1) both}
+#app.in>*:nth-child(2){animation-delay:.05s}#app.in>*:nth-child(3){animation-delay:.1s}#app.in>*:nth-child(4){animation-delay:.15s}#app.in>*:nth-child(n+5){animation-delay:.2s}
+#app.in .grid>*{animation:up .5s cubic-bezier(.2,.8,.2,1) both}#app.in .grid>*:nth-child(even){animation-delay:.07s}
+.lp{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.lp.pr{transform:scale(.96);opacity:.7}
+.wl{min-height:78vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:10px 18px}
+.wl .lg{font-size:60px;animation:bob 3s ease-in-out infinite}.wl .av{width:100px;height:100px;border-radius:50%;padding:3px;background:var(--ac);animation:ring 2.4s infinite}.wl .av .ava{width:100%;height:100%;font-size:40px;background:var(--sf2)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -165,16 +193,17 @@ const fmt = n => n.toLocaleString("ru-RU") + " " + CURRENCY;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const user = (tg.initDataUnsafe && tg.initDataUnsafe.user) || {};
 const API_URL = "https://159-194-232-144.sslip.io";   /* адрес API бота, например https://api.mysite.ru (пока пусто: баланс и отзывы отключены) */
-let me = null, ptab = "me"; const SREV = []; let SORD = [];
+let me = null, ptab = "me"; const SREV = []; let SORD = []; let WELCOMED = (() => { try{ return localStorage.getItem("welcomed") === "1"; }catch(e){ return false; } })();
 const api = (p, b) => fetch(API_URL + p, {method:b ? "POST" : "GET", headers:{"Content-Type":"application/json", "X-Init-Data":tg.initData || ""}, body:b ? JSON.stringify(b) : undefined}).then(r => r.json());
 async function syncApi(){
-  if (!API_URL || !user.id) return;
+  if (!API_URL || !user.id || !WELCOMED) return;
   try{
     const [m, o, rv, sr, so] = await Promise.all([api("/api/me"), api("/api/orders"), api("/api/reviews"), api("/api/seller_reviews"), api("/api/seller/orders")]);
     if (!m.error) me = m;
     SORD = so.orders || [];
     const L = load();
     (o.orders || []).forEach(x => {
+      if (HID.includes(x.id)) return;
       let l = L.find(i => i.id === x.id);
       if (!l){ l = {id:x.id, date:new Date(x.created * 1000).toLocaleString("ru-RU"), items:x.items, sum:x.total}; L.push(l); }
       l.status = x.status; l.seller = x.seller || "";
@@ -213,8 +242,36 @@ function balH(){
 const ostat = x => x.cancelled ? "closed" : DONE_ORDERS.includes(x.id) ? "done" : REJECTED_ORDERS.includes(x.id) ? "closed" : "progress";
 const myProducts = () => user.username ? PRODUCTS.filter(p => (sellerOf(p) || "").toLowerCase() === user.username.toLowerCase()) : [];
 let ofilter = null;
+let HID = load("hid");
+function delOrder(id){
+  const run = () => { HID.push(id); save(HID, "hid"); save(load().filter(x => x.id !== id)); tg.HapticFeedback && tg.HapticFeedback.notificationOccurred("success"); render(); };
+  tg.showConfirm ? tg.showConfirm("Удалить заказ №" + id + " из истории?", ok => { if (ok) run(); }) : run();
+}
+function clearOrders(){
+  const ids = load().filter(x => ostat(x) !== "progress").map(x => x.id); if (!ids.length) return;
+  const run = () => { HID.push(...ids); save(HID, "hid"); save(load().filter(x => !ids.includes(x.id))); render(); };
+  tg.showConfirm ? tg.showConfirm("Удалить " + ids.length + " завершённых заказов из истории? Активные заказы останутся.", ok => { if (ok) run(); }) : run();
+}
+function vWelcome(){
+  const nm = user.first_name || "";
+  if (!user.id) return '<div class="wl"><div class="lg">✨</div><h1>ASTERYX SHOP</h1><div class="sub">Откройте магазин через Telegram, чтобы войти.</div><button class="btn" data-ext="1">Открыть в Telegram</button></div>';
+  return '<div class="wl"><div class="av"><div class="ava">' + (user.photo_url ? '<img src="' + esc(user.photo_url) + '" alt="">' : esc((nm || "A")[0].toUpperCase())) + '</div></div><h1>ASTERYX SHOP</h1>' +
+    '<div style="font-size:19px;font-weight:700">Привет, ' + esc(nm || "друг") + '!</div><div class="sub" style="max-width:290px">Войдите через Telegram: мы получим только ваше имя и ник. Пароли и регистрация не нужны.</div>' +
+    '<button class="btn" style="max-width:320px" data-login="1">✈️ Подтвердить вход через Telegram</button></div>';
+}
+async function doLogin(){
+  const b = document.querySelector("[data-login]"), t0 = "✈️ Подтвердить вход через Telegram", bad = m => { if (b){ b.disabled = false; b.textContent = t0; } tg.showAlert(m); };
+  if (b){ b.disabled = true; b.textContent = "Входим…"; }
+  try{ const r = await api("/api/me"); if (r.error) return bad(r.error); me = r; }catch(e){ return bad("Нет связи с магазином"); }
+  try{ localStorage.setItem("welcomed", "1"); }catch(e){}
+  WELCOMED = true; tg.HapticFeedback && tg.HapticFeedback.notificationOccurred("success");
+  await syncApi(); go("catalog");
+}
+function anim(){ const a = $("app"); a.classList.remove("in"); void a.offsetWidth; a.classList.add("in"); clearTimeout(anim.t); anim.t = setTimeout(() => a.classList.remove("in"), 900); }
+
 const mn = (at, ic, t, sub, badge) => '<div class="mn" ' + at + '><div class="ic">' + ic + '</div><div class="t"><b>' + t + '</b><span>' + sub + '</span></div>' + (badge ? '<span class="chip b">' + badge + '</span>' : '') + '<span class="ch">›</span></div>';
-const ofH = () => '<div class="chips">' + [["all","Все"],["progress","В процессе"],["done","Завершённые"]].map(c => '<button data-of="' + c[0] + '" class="' + ((ofilter || "all") === c[0] ? "on" : "") + '">' + c[1] + '</button>').join("") + '</div>';
+const ofH = () => '<div class="chips">' + [["all","Все"],["progress","В процессе"],["done","Завершённые"]].map(c => '<button data-of="' + c[0] + '" class="' + ((ofilter || "all") === c[0] ? "on" : "") + '">' + c[1] + '</button>').join("") + '</div>' +
+  (load().some(x => ostat(x) !== "progress") ? '<div class="sub" style="margin:-4px 4px 10px">💡 Зажмите завершённый заказ, чтобы удалить его из истории</div><button class="btn alt" style="margin-bottom:12px" data-clr="1">🧹 Очистить завершённые</button>' : '');
 function vProfile(){
   const L = load(), cnt = k => L.filter(x => ostat(x) === k).length, nm = user.first_name || "Гость", back = '<button class="back" data-pt="me">‹ Меню</button>';
   if (ptab === "bal") return back + balH();
@@ -322,7 +379,7 @@ function change(id, d){
   tg.HapticFeedback && tg.HapticFeedback.selectionChanged();
   render();
 }
-function go(v, id){ view = v; cur = id || null; pick = 0; cancelId = null; render(); window.scrollTo(0, 0); if (v === "chats") loadChats().then(() => { if (view === "chats") render(); }); }
+function go(v, id){ view = v; cur = id || null; pick = 0; cancelId = null; render(); anim(); window.scrollTo(0, 0); if (v === "chats") loadChats().then(() => { if (view === "chats") render(); }); }
 
 function qtyBlock(p){
   const n = cart[p.id] || 0;
@@ -414,7 +471,8 @@ function vOrders(){
   const o = load().slice().reverse().filter(x => !ofilter || ostat(x) === ofilter);
   return sellerOrdersH() + '<h1>Мои заказы</h1>' + ofH() + (o.length ? o.map(x => {
     const done = DONE_ORDERS.includes(x.id) && !x.cancelled, rej = REJECTED_ORDERS.includes(x.id) && !x.cancelled && !done, S0 = {processing:["b","В работе"], delivered:["b","Ждёт вашего подтверждения"], problem:["r","Проблема"]}, st = (!x.cancelled && !done && !rej && S0[x.status]) || (x.cancelled ? ["r","Отменён"] : done ? ["g","Выполнено"] : rej ? ["r","Отклонён"] : ["b","В процессе"]);
-    let h = '<div class="card"><div class="row"><b>Заказ №' + x.id + '</b><span class="chip ' + st[0] + '">' + st[1] + '</span></div>' +
+    const fin = done || rej || x.cancelled;
+    let h = '<div class="card' + (fin ? ' lp' : '') + '"' + (fin ? ' data-lp="' + x.id + '"' : '') + '><div class="row"><b>Заказ №' + x.id + '</b><span class="chip ' + st[0] + '">' + st[1] + '</span></div>' +
       '<div class="sub" style="margin:4px 0 8px">' + esc(x.date) + '</div>' +
       x.items.map(i => '<div class="row sub" style="color:var(--tx)"><span>' + esc(i.name) + ' × ' + i.qty + '</span><span>' + fmt(i.price * i.qty) + '</span></div>').join("") +
       '<div class="row" style="margin-top:8px"><span>Итого</span><b class="price">' + fmt(x.sum) + '</b></div>';
@@ -637,6 +695,18 @@ function bind(r){
   r.querySelectorAll("[data-cno]").forEach(b => b.onclick = () => { cancelId = null; render(); });
   r.querySelectorAll("[data-cok]").forEach(b => b.onclick = () => cancelOrder(b.dataset.cok));
   r.querySelectorAll("[data-of]").forEach(b => b.onclick = () => { ofilter = b.dataset.of === "all" ? null : b.dataset.of; go("orders"); });
+  r.querySelectorAll("[data-login]").forEach(b => b.onclick = doLogin);
+  r.querySelectorAll("[data-ext]").forEach(b => b.onclick = () => { const u = "https://t.me/asteryxbot"; tg.openTelegramLink ? tg.openTelegramLink(u) : window.open(u); });
+  r.querySelectorAll("[data-clr]").forEach(b => b.onclick = clearOrders);
+  r.querySelectorAll("[data-lp]").forEach(el => {
+    let t = null;
+    const on = () => { el.classList.add("pr"); t = setTimeout(() => { t = null; el.classList.remove("pr"); tg.HapticFeedback && tg.HapticFeedback.impactOccurred("medium"); delOrder(el.dataset.lp); }, 650); },
+      off = () => { clearTimeout(t); el.classList.remove("pr"); };
+    el.addEventListener("touchstart", on, {passive:true});
+    ["touchend", "touchmove", "touchcancel"].forEach(e => el.addEventListener(e, off, {passive:true}));
+    el.addEventListener("mousedown", on); ["mouseup", "mouseleave"].forEach(e => el.addEventListener(e, off));
+    el.oncontextmenu = e => e.preventDefault();
+  });
   r.querySelectorAll("[data-stake]").forEach(b => b.onclick = () => sellerTake(b.dataset.stake));
   r.querySelectorAll("[data-sdone]").forEach(b => b.onclick = () => sellerDone(b.dataset.sdone));
   r.querySelectorAll("[data-conf]").forEach(b => b.onclick = () => confirmOrder(b.dataset.conf));
@@ -651,6 +721,8 @@ function bind(r){
   });
 }
 function render(){
+  if (API_URL && !WELCOMED){ $("nav").style.display = "none"; $("app").innerHTML = vWelcome(); bind(document); tg.MainButton.hide(); tg.BackButton.hide(); return; }
+  $("nav").style.display = "";
   const v = {catalog:vCatalog, product:vProduct, seller:vSeller, reviews:vReviews, orders:vOrders, info:vInfo, profile:vProfile, admin:vAdmin, chats:vChats, chat:vChat}[view]();
   $("app").innerHTML = v;
   const tabs = [["catalog","✨","Каталог"],["reviews","💬","Отзывы"],["orders","📦","Заказы"],["info","ℹ️","Инфо"],["chats","✉️","Чаты"],["profile","👤","Профиль"]];
@@ -689,7 +761,7 @@ tg.MainButton.onClick(() => {
   else send();
 });
 tg.BackButton.onClick(() => { if (view === "catalog"){ gm = null; cf = "all"; q = ""; render(); } else go(view === "admin" ? "profile" : view === "chat" ? "chats" : "catalog"); });
-render();
+render(); anim();
 loadData().then(syncApi).then(render);
 </script>
 </body>
