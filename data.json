@@ -37,7 +37,15 @@
    "img": "https://i.ibb.co/VYCxQJjH/IMG-4998.png"
   }
  ],
- "reviews": [],
+ "reviews": [
+  {
+   "product": 1,
+   "name": "@boxime",
+   "rating": 5,
+   "text": "Товар выдан",
+   "date": "06.12.2026"
+  }
+ ],
  "done": [],
  "rejected": [
   "AT7WJE"
