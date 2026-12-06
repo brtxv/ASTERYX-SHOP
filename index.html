@@ -17,9 +17,9 @@
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);padding:12px 12px 90px}
 h1{font-size:22px;margin:4px 4px 12px}
-.tabs{display:flex;gap:8px;overflow-x:auto;padding:0 4px 12px}
-.tabs button{flex:none;border:0;border-radius:18px;padding:8px 14px;font-size:14px;background:var(--card);color:var(--text)}
-.tabs button.on{background:var(--btn);color:var(--btntext)}
+.nav,.tabs{display:flex;gap:8px;overflow-x:auto;padding:0 4px 12px}
+.nav button,.tabs button{flex:none;border:0;border-radius:18px;padding:8px 14px;font-size:14px;background:var(--card);color:var(--text)}
+.nav button.on,.tabs button.on{background:var(--btn);color:var(--btntext)}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .item{background:var(--card);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
 .pic{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:56px;background:rgba(127,127,127,.12)}
@@ -32,19 +32,75 @@ h1{font-size:22px;margin:4px 4px 12px}
 .qty{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
 .qty button{border:0;width:38px;height:36px;border-radius:10px;font-size:20px;background:var(--btn);color:var(--btntext)}
 .qty span{font-weight:700}
+
+.box{background:var(--card);border-radius:14px;padding:14px;margin:0 0 10px}
+.box h2{font-size:16px;margin-bottom:4px}
+.box p{font-size:13px;color:var(--hint);line-height:1.35;margin-bottom:10px}
+.link{display:block;width:100%;border:0;border-radius:10px;padding:11px;font-size:15px;background:var(--btn);color:var(--btntext)}
+.sum{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:3px 0}
+.sum.total{font-weight:700;font-size:16px;border-top:1px solid rgba(127,127,127,.25);margin-top:6px;padding-top:8px}
+.label{font-size:13px;color:var(--hint);margin:14px 4px 8px}
+.pay{display:flex;flex-direction:column;gap:8px}
+.pay button{border:2px solid transparent;border-radius:12px;padding:12px;text-align:left;font-size:15px;background:var(--card);color:var(--text)}
+.pay button small{display:block;font-size:12px;color:var(--hint);margin-top:2px}
+.pay button.on{border-color:var(--btn)}
+.req{margin-top:10px}
+.req .val{font-size:18px;font-weight:700;letter-spacing:.5px;margin:2px 0 10px;word-break:break-all}
+.req .note{font-size:12px;color:var(--hint);line-height:1.35;margin-top:10px}
+.hidden{display:none}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;padding:9px 16px;border-radius:12px;font-size:14px;z-index:10}
 </style>
 </head>
 <body>
 <h1 id="shop"></h1>
-<div class="tabs" id="tabs"></div>
-<div class="grid" id="grid"></div>
+
+<div class="nav" id="nav">
+  <button id="navCat" class="on">Каталог</button>
+  <button id="navContacts">Связаться</button>
+</div>
+
+<div id="catalog">
+  <div class="tabs" id="tabs"></div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<div id="contacts" class="hidden">
+  <div class="box">
+    <h2>Менеджер</h2>
+    <p>Оформление и оплата заказа, вопросы по наличию.</p>
+    <button class="link" id="goManager"></button>
+  </div>
+  <div class="box">
+    <h2>Помощник</h2>
+    <p>Если что-то не получается или нужна помощь.</p>
+    <button class="link" id="goSupport"></button>
+  </div>
+</div>
+
+<div id="checkout" class="hidden">
+  <div class="box">
+    <h2>Ваш заказ</h2>
+    <div id="lines"></div>
+  </div>
+  <div class="label">Способ оплаты</div>
+  <div class="pay" id="pay"></div>
+  <div class="box req" id="req"></div>
+</div>
 
 <script>
 /* ====== НАСТРОЙКИ: меняйте только этот блок ====== */
 const SHOP_NAME = "ASTERYX SHOP";
-const MANAGER = "boxime";   // ваш username в Telegram без @ — сюда придут заказы
+const MANAGER = "asteryx_help";      // менеджер (без @)
+const SUPPORT = "asteryx_support";   // помощник (без @)
+const ORDER_TO = "boxime";           // сюда приходят заказы (владелец магазина)
 const CURRENCY = "₽";
 const CAT = "Звёзды Telegram";
+
+/* Реквизиты оплаты */
+const SBP_PHONE = "";                       // номер телефона для СБП, например "+7 900 000-00-00"
+const CARD_NUMBER = "2204 3204 7904 5652";  // карта для оплаты
+const CARD_BANK = "Ozon Банк";
+
 const PRODUCTS = [
   {id:1, name:"Telegram Stars 50⭐️",  desc:"", price:90,  cat:CAT, emoji:"⭐", img:"https://i.ibb.co/RGVsVQ6x/IMG-4955.png"},
   {id:2, name:"Telegram Stars 75⭐️",  desc:"", price:120, cat:CAT, emoji:"⭐", img:"https://i.ibb.co/5Xg6hyXk/0-A17715-F-E4-DB-444-E-8031-0547-EA1-B6046.png"},
@@ -54,18 +110,72 @@ const PRODUCTS = [
 /* Фото: вставьте ссылку в img (https://...), иначе покажется emoji */
 /* ================================================= */
 
+const PAY = [
+  {id:"sbp", title:"СБП", hint:"Перевод по номеру телефона", label:"Номер для СБП", value:SBP_PHONE,
+   empty:"Менеджер пришлёт реквизиты СБП в чате.", bank:CARD_BANK},
+  {id:"card", title:"Банковская карта", hint:"Перевод на карту " + CARD_BANK, label:"Номер карты", value:CARD_NUMBER,
+   empty:"", bank:CARD_BANK},
+  {id:"wallet", title:"Telegram Wallet", hint:"Оплата внутри Telegram", label:"", value:"",
+   empty:"Менеджер пришлёт счёт для оплаты через Wallet в чате.", bank:""}
+];
+
 const tg = window.Telegram.WebApp;
 tg.ready(); tg.expand();
 document.title = SHOP_NAME;
 document.getElementById("shop").textContent = SHOP_NAME;
+document.getElementById("goManager").textContent = "Написать @" + MANAGER;
+document.getElementById("goSupport").textContent = "Написать @" + SUPPORT;
 
 const cart = {};
 let cat = "Все";
+let view = "catalog";
+let pay = "card";
 const cats = ["Все", ...new Set(PRODUCTS.map(p => p.cat))];
 const fmt = n => n.toLocaleString("ru-RU") + " " + CURRENCY;
+const $ = id => document.getElementById(id);
+
+function openChat(username, text){
+  let url = "https://t.me/" + username;
+  if (text) url += "?text=" + encodeURIComponent(text);
+  tg.openTelegramLink(url);
+}
+
+function toast(msg){
+  const t = document.createElement("div");
+  t.className = "toast"; t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 1600);
+}
+
+function copyText(text){
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(() => toast("Скопировано"), () => fallbackCopy(text));
+  } else fallbackCopy(text);
+}
+function fallbackCopy(text){
+  const a = document.createElement("textarea");
+  a.value = text; a.style.position = "fixed"; a.style.opacity = "0";
+  document.body.appendChild(a); a.select();
+  try { document.execCommand("copy"); toast("Скопировано"); } catch(e) { toast("Не удалось скопировать"); }
+  a.remove();
+}
+
+function setView(v){
+  view = v;
+  $("catalog").classList.toggle("hidden", v !== "catalog");
+  $("contacts").classList.toggle("hidden", v !== "contacts");
+  $("checkout").classList.toggle("hidden", v !== "checkout");
+  $("nav").classList.toggle("hidden", v === "checkout");
+  $("navCat").className = v === "catalog" ? "on" : "";
+  $("navContacts").className = v === "contacts" ? "on" : "";
+  if (v === "checkout"){ drawCheckout(); tg.BackButton.show(); }
+  else tg.BackButton.hide();
+  updateButton();
+  window.scrollTo(0, 0);
+}
 
 function drawTabs(){
-  const t = document.getElementById("tabs");
+  const t = $("tabs");
   t.innerHTML = "";
   if (cats.length <= 2) { t.style.display = "none"; return; }
   cats.forEach(c => {
@@ -78,7 +188,7 @@ function drawTabs(){
 }
 
 function drawGrid(){
-  const g = document.getElementById("grid");
+  const g = $("grid");
   g.innerHTML = "";
   PRODUCTS.filter(p => cat === "Все" || p.cat === cat).forEach(p => {
     const n = cart[p.id] || 0;
@@ -109,24 +219,85 @@ function total(){
   return PRODUCTS.reduce((s, p) => s + (cart[p.id] || 0) * p.price, 0);
 }
 
+function drawCheckout(){
+  const lines = $("lines");
+  lines.innerHTML = "";
+  PRODUCTS.filter(p => cart[p.id]).forEach(p => {
+    const r = document.createElement("div");
+    r.className = "sum";
+    r.innerHTML = "<span>" + p.name + " × " + cart[p.id] + "</span><span>" + fmt(p.price * cart[p.id]) + "</span>";
+    lines.appendChild(r);
+  });
+  const t = document.createElement("div");
+  t.className = "sum total";
+  t.innerHTML = "<span>Итого</span><span>" + fmt(total()) + "</span>";
+  lines.appendChild(t);
+
+  const box = $("pay");
+  box.innerHTML = "";
+  PAY.forEach(m => {
+    const b = document.createElement("button");
+    b.className = m.id === pay ? "on" : "";
+    b.innerHTML = m.title + "<small>" + m.hint + "</small>";
+    b.onclick = () => { pay = m.id; drawCheckout(); };
+    box.appendChild(b);
+  });
+  drawReq();
+}
+
+function drawReq(){
+  const m = PAY.find(x => x.id === pay);
+  const r = $("req");
+  r.innerHTML = "";
+  if (m.value){
+    r.innerHTML =
+      '<p style="margin-bottom:2px">' + m.label + (m.bank ? " · " + m.bank : "") + '</p>' +
+      '<div class="val">' + m.value + '</div>' +
+      '<button class="link" id="copyBtn">Скопировать</button>' +
+      '<div class="note">Сумма к оплате: ' + fmt(total()) + '. После оплаты отправьте менеджеру чек.</div>';
+    $("copyBtn").onclick = () => copyText(m.value);
+  } else {
+    r.innerHTML = '<p style="margin:0">' + m.empty + '</p>' +
+      '<div class="note">Сумма к оплате: ' + fmt(total()) + '.</div>';
+  }
+}
+
 function updateButton(){
-  const t = total();
-  if (t > 0){
-    tg.MainButton.setText("Оформить заказ · " + fmt(t));
+  if (view === "catalog" && total() > 0){
+    tg.MainButton.setText("Оформить заказ · " + fmt(total()));
+    tg.MainButton.show();
+  } else if (view === "checkout"){
+    tg.MainButton.setText("Отправить заказ менеджеру");
     tg.MainButton.show();
   } else {
     tg.MainButton.hide();
   }
 }
 
-tg.MainButton.onClick(() => {
+function sendOrder(){
+  const m = PAY.find(x => x.id === pay);
   const lines = PRODUCTS.filter(p => cart[p.id])
     .map(p => "• " + p.name + " × " + cart[p.id] + " = " + fmt(p.price * cart[p.id]));
-  const text = "Здравствуйте! Хочу заказать:\n" + lines.join("\n") + "\nИтого: " + fmt(total());
-  tg.openTelegramLink("https://t.me/" + MANAGER + "?text=" + encodeURIComponent(text));
-});
+  const u = tg.initDataUnsafe && tg.initDataUnsafe.user;
+  const text = "Здравствуйте! Хочу заказать:\n" + lines.join("\n") +
+    "\nИтого: " + fmt(total()) +
+    "\nСпособ оплаты: " + m.title +
+    (u && u.username ? "\nМой ник: @" + u.username : "");
+  openChat(ORDER_TO, text);
+}
 
-drawTabs(); drawGrid();
+tg.MainButton.onClick(() => {
+  if (view === "catalog" && total() > 0) setView("checkout");
+  else if (view === "checkout") sendOrder();
+});
+tg.BackButton.onClick(() => setView("catalog"));
+
+$("navCat").onclick = () => setView("catalog");
+$("navContacts").onclick = () => setView("contacts");
+$("goManager").onclick = () => openChat(MANAGER);
+$("goSupport").onclick = () => openChat(SUPPORT);
+
+drawTabs(); drawGrid(); setView("catalog");
 </script>
 </body>
 </html>
