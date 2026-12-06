@@ -86,6 +86,12 @@ textarea.inp{min-height:80px;resize:vertical}
 .li .th{width:44px;height:44px;border-radius:10px;overflow:hidden;background:var(--sf2);display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}.li .th img{width:100%;height:100%;object-fit:cover}
 .li .mid{flex:1;min-width:0}.li .mid b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pill{font-size:11px;font-weight:700;padding:4px 10px;border-radius:12px;white-space:nowrap}
+[data-theme=light]{--bg:#f2f3fb;--sf:#fff;--sf2:#e9ebf8;--tx:#161a33;--mu:#6b7199}
+[data-theme=light] body{background:var(--bg)}
+[data-theme=light] .nav{background:#fffffff2;border-color:#0000001a}
+[data-theme=light] .nav button.on{color:#5b3df5}
+[data-theme=light] .card,[data-theme=light] .item,[data-theme=light] .stat div{border-color:#0000001a}
+[data-theme=light] .inp,[data-theme=light] .chips button,[data-theme=light] .score button{border-color:#0000001f}
 </style>
 </head>
 <body>
@@ -144,11 +150,51 @@ const SELLER_TERMS = ["Заявка подаётся через «Продать
 
 const tg = window.Telegram.WebApp;
 tg.ready(); tg.expand();
-try{ tg.setHeaderColor("#0b0d1f"); tg.setBackgroundColor("#0b0d1f"); }catch(e){}
+let theme = "dark"; try{ theme = localStorage.getItem("theme") || (tg.colorScheme === "light" ? "light" : "dark"); }catch(e){}
+function applyTheme(){ document.documentElement.dataset.theme = theme; const c = theme === "light" ? "#f2f3fb" : "#0b0d1f"; try{ tg.setHeaderColor(c); tg.setBackgroundColor(c); }catch(e){} }
+applyTheme();
 const $ = id => document.getElementById(id);
 const fmt = n => n.toLocaleString("ru-RU") + " " + CURRENCY;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const user = (tg.initDataUnsafe && tg.initDataUnsafe.user) || {};
+const API_URL = "";   /* адрес API бота, например https://api.mysite.ru (пока пусто: баланс и отзывы отключены) */
+let me = null, ptab = "me";
+const api = (p, b) => fetch(API_URL + p, {method:b ? "POST" : "GET", headers:{"Content-Type":"application/json", "X-Init-Data":tg.initData || ""}, body:b ? JSON.stringify(b) : undefined}).then(r => r.json());
+async function syncApi(){
+  if (!API_URL || !user.id) return;
+  try{
+    const [m, o, rv] = await Promise.all([api("/api/me"), api("/api/orders"), api("/api/reviews")]);
+    if (!m.error) me = m;
+    const L = load();
+    (o.orders || []).forEach(x => {
+      let l = L.find(i => i.id === x.id);
+      if (!l){ l = {id:x.id, date:new Date(x.created * 1000).toLocaleString("ru-RU"), items:x.items, sum:x.total}; L.push(l); }
+      if (x.status === "cancelled"){ l.cancelled = true; l.reason = x.reason; l.comment = x.comment; }
+      if (x.status === "done" && !DONE_ORDERS.includes(x.id)) DONE_ORDERS.push(x.id);
+      if (x.status === "rejected" && !REJECTED_ORDERS.includes(x.id)) REJECTED_ORDERS.push(x.id);
+    });
+    save(L);
+    for (let i = REVIEWS.length - 1; i >= 0; i--) if (REVIEWS[i].api) REVIEWS.splice(i, 1);
+    (rv.reviews || []).forEach(r => REVIEWS.push({...r, api:1}));
+  }catch(e){}
+}
+function sendReview(p){
+  const od = load().find(o => !o.cancelled && DONE_ORDERS.includes(o.id) && o.items.some(i => i.id === p.id));
+  if (!od) return;
+  api("/api/review", {order_id:od.id, product_id:p.id, rating:pick, text:($("rt") || {}).value || ""}).then(r => { if (r.error) return tg.showAlert(r.error); tg.showAlert("Спасибо за отзыв!"); pick = 0; syncApi().then(render); }).catch(() => tg.showAlert("Нет связи с магазином"));
+}
+function balH(){
+  const h = (me && me.history) || [];
+  return '<h1>Баланс</h1><div class="card"><div class="sub">Ваш баланс</div><div style="font-size:30px;font-weight:800;margin:4px 0 12px">' + fmt(me ? me.balance : 0) + '</div><button class="btn" data-w="' + MANAGER + '" data-t="Здравствуйте! Хочу пополнить баланс в ASTERYX SHOP.">Пополнить</button></div>' +
+    '<div class="card"><h2>История</h2>' + (h.length ? h.map(x => '<div class="li"><div class="mid"><b>' + esc(x.note || "Операция") + '</b><span class="sub">' + new Date(x.created * 1000).toLocaleString("ru-RU") + '</span></div><b>' + (x.amount > 0 ? "+" : "") + fmt(x.amount) + '</b></div>').join("") : '<div class="sub">Операций пока нет</div>') + '</div>' +
+    (API_URL ? '' : '<div class="sub">Баланс заработает после подключения API бота.</div>');
+}
+function vProfile(){
+  const t = [["me","👤 Профиль"],["bal","💰 Баланс"]];
+  return '<div class="chips">' + t.map(x => '<button data-pt="' + x[0] + '" class="' + (ptab === x[0] ? "on" : "") + '">' + x[1] + '</button>').join("") + '</div>' +
+    (ptab === "bal" ? balH() : '<div class="card row"><span>Тема оформления</span><button class="ib" data-th="1">' + (theme === "light" ? "🌙 Тёмная" : "☀️ Светлая") + '</button></div>' +
+    (me ? '<div class="sub" style="margin:0 2px 10px">✅ Аккаунт создан через Telegram · ' + new Date(me.created * 1000).toLocaleDateString("ru-RU") + '</div>' : '') + vProfMain());
+}
 const isAdmin = !!((user.username && ADMINS.includes(user.username.toLowerCase())) || (user.id && ADMIN_IDS.includes(user.id)));
 const cart = {};
 let view = "catalog", cur = null, pick = 0, q = "", sort = "def", cf = "all", favOnly = false, promo = "", cancelId = null, cReason = "", cComment = "", gm = null, dataState = "загрузка";
@@ -183,7 +229,7 @@ const gameOf = p => p.game || GAMES[0].name;
 const secs = g => { const G = GAMES.find(x => x.name === g); return [...new Set([...(G ? G.sections : []), ...PRODUCTS.filter(p => gameOf(p) === g).map(p => p.cat)])].filter(Boolean); };
 const secOpts = g => secs(g).map(x => '<option>' + esc(x) + '</option>').join("");
 const tokGet = () => { try{ return localStorage.getItem("ghtok") || ""; }catch(e){ return ""; } };
-const snap = () => ({products:PRODUCTS, reviews:REVIEWS, done:DONE_ORDERS, rejected:REJECTED_ORDERS, games:GAMES, banners:BANNERS});
+const snap = () => ({products:PRODUCTS, reviews:REVIEWS.filter(r => !r.api), done:DONE_ORDERS, rejected:REJECTED_ORDERS, games:GAMES, banners:BANNERS});
 function applyData(d){
   if (!d) return;
   if (Array.isArray(d.products)) PRODUCTS.splice(0, PRODUCTS.length, ...d.products);
@@ -272,7 +318,7 @@ function vProduct(){
     '<div class="card"><h2>Описание</h2><div style="font-size:14px;line-height:1.5;white-space:pre-line">' + esc(p.about || DEFAULT_ABOUT) + '</div></div>';
   if (bought(p.id)) h += '<div class="card"><h2>Оцените товар</h2><div class="score">' +
     [1,2,3,4,5].map(n => '<button data-s="' + n + '" class="' + (pick >= n ? "on" : "") + '">' + n + '</button>').join("") +
-    '</div><button class="btn" data-rate="' + p.id + '">Отправить оценку</button></div>';
+    '</div><textarea class="inp" id="rt" placeholder="Ваш отзыв (необязательно)" style="margin-bottom:8px"></textarea><button class="btn" data-rate="' + p.id + '">Отправить оценку</button></div>';
   return h + '<h2 style="margin:14px 2px 8px">Отзывы о товаре</h2>' + (r.length ? r.map(x => revCard(x)).join("") : '<div class="empty">Отзывов пока нет</div>');
 }
 function vSeller(){
@@ -313,7 +359,7 @@ function cancelOrder(id){
   const o = load(), x = o.find(i => i.id === id); if (!x) return;
   x.cancelled = true; x.reason = cReason; x.comment = c; save(o);
   const t = "Отмена заказа №" + id + "\nПричина: " + cReason + (c ? "\nКомментарий: " + c : "") + (user.username ? "\nМой ник: @" + user.username : "");
-  cancelId = null; render(); chat(OWNER, t);
+  cancelId = null; render(); API_URL ? api("/api/cancel", {id, reason:cReason, comment:c}).catch(() => {}) : chat(OWNER, t);
 }
 function vInfo(){
   const ol = a => '<ol class="tx">' + a.map(x => '<li>' + esc(x) + '</li>').join("") + '</ol>';
@@ -449,7 +495,7 @@ function loadData(){
     .then(d => { dataState = "загружены"; applyData(d); render(); })
     .catch(() => { dataState = "не найдены"; });
 }
-function vProfile(){
+function vProfMain(){
   const nm = user.first_name || "Гость";
   return '<h1>Профиль</h1><div class="card row" style="justify-content:flex-start;gap:14px"><div class="ava">' +
     (user.photo_url ? '<img src="' + esc(user.photo_url) + '" alt="">' : esc(nm[0].toUpperCase())) + '</div><div><h2 style="margin:0">' + esc(nm) + '</h2><div class="sub">' +
@@ -462,6 +508,8 @@ function vProfile(){
 
 function bind(r){
   r.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
+  r.querySelectorAll("[data-pt]").forEach(b => b.onclick = () => { ptab = b.dataset.pt; render(); });
+  r.querySelectorAll("[data-th]").forEach(b => b.onclick = () => { theme = theme === "light" ? "dark" : "light"; try{ localStorage.setItem("theme", theme); }catch(e){} applyTheme(); render(); });
   r.querySelectorAll("[data-o]").forEach(b => b.onclick = () => go("product", +b.dataset.o));
   r.querySelectorAll("[data-sl]").forEach(b => b.onclick = () => go("seller", b.dataset.sl));
   r.querySelectorAll("[data-c]").forEach(b => b.onclick = () => change(+b.dataset.c, +b.dataset.d));
@@ -481,6 +529,7 @@ function bind(r){
   r.querySelectorAll("[data-rate]").forEach(b => b.onclick = () => {
     if (!pick) return tg.showAlert ? tg.showAlert("Выберите оценку от 1 до 5") : 0;
     const p = PRODUCTS.find(x => x.id === +b.dataset.rate);
+    if (API_URL) return sendReview(p);
     chat(OWNER, "Оценка товара «" + p.name + "»: " + pick + "/5\nОтзыв: ");
   });
 }
@@ -512,6 +561,7 @@ function send(){
   const sum = total();
   const text = "Здравствуйте! Заказ №" + id + ":\n" + items.map(i => "• " + i.name + " × " + i.qty + " = " + fmt(i.price * i.qty)).join("\n") +
     "\nИтого: " + fmt(sum) + (promo ? "\nПромокод: " + promo : "") + (user.username ? "\nМой ник: @" + user.username : "");
+  if (API_URL){ api("/api/order", {items:items.map(i => ({id:i.id, qty:i.qty})), promo}).then(r => { if (r.error) return tg.showAlert(r.error); const o = load(); o.push({id:r.id, date:new Date().toLocaleString("ru-RU"), items, sum:r.total}); save(o); Object.keys(cart).forEach(k => delete cart[k]); go("orders"); }).catch(() => tg.showAlert("Нет связи с магазином. Попробуйте позже.")); return; }
   const o = load(); o.push({id, date:new Date().toLocaleString("ru-RU"), items, sum}); save(o);
   Object.keys(cart).forEach(k => delete cart[k]);
   chat(OWNER, text);
@@ -523,7 +573,7 @@ tg.MainButton.onClick(() => {
 });
 tg.BackButton.onClick(() => { if (view === "catalog"){ gm = null; cf = "all"; q = ""; render(); } else go(view === "admin" ? "profile" : "catalog"); });
 render();
-loadData();
+loadData().then(syncApi).then(render);
 </script>
 </body>
 </html>
