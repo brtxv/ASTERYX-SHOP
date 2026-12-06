@@ -39,6 +39,13 @@ h2{font-size:17px;margin:0 0 8px}
 .back{border:0;background:none;color:var(--mu);font-size:15px;padding:4px 2px 10px}
 .ava{width:64px;height:64px;border-radius:50%;background:var(--ac);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;overflow:hidden}
 .ava img{width:100%;height:100%;object-fit:cover}
+.hero{background:var(--ac);border-radius:20px;padding:18px;margin-bottom:12px;color:#fff;display:flex;gap:14px;align-items:center;box-shadow:0 8px 24px #7c5cff44}
+.hero .ava{background:#ffffff33;flex:none}.hero b{font-size:18px}.hero .s{font-size:13px;opacity:.85}
+.hero .bal{margin-left:auto;text-align:right;font-size:12px;opacity:.95}.hero .bal b{display:block;font-size:20px}
+.mn{display:flex;align-items:center;gap:12px;background:var(--sf);border:1px solid #ffffff12;border-radius:16px;padding:13px 14px;margin-bottom:8px}
+.mn .ic{width:38px;height:38px;border-radius:12px;background:var(--sf2);display:flex;align-items:center;justify-content:center;font-size:19px;flex:none}
+.mn .t{flex:1;min-width:0}.mn .t b{display:block;font-size:15px}.mn .t span{font-size:12px;color:var(--mu)}.mn .ch{color:var(--mu);font-size:20px}
+[data-theme=light] .mn{border-color:#0000001a}
 .nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#10132bf2;backdrop-filter:blur(12px);border-top:1px solid #ffffff14;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}
 .nav button{flex:1;border:0;background:none;color:var(--mu);font-size:11px;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:2px}
 .nav button b{font-size:19px;font-weight:400}.nav button.on{color:#fff}.nav button.on b{filter:drop-shadow(0 0 6px #7c5cff)}
@@ -203,11 +210,35 @@ function balH(){
     '<div class="card"><h2>История</h2>' + (h.length ? h.map(x => '<div class="li"><div class="mid"><b>' + esc(x.note || "Операция") + '</b><span class="sub">' + new Date(x.created * 1000).toLocaleString("ru-RU") + '</span></div><b>' + (x.amount > 0 ? "+" : "") + fmt(x.amount) + '</b></div>').join("") : '<div class="sub">Операций пока нет</div>') + '</div>' +
     (API_URL ? '' : '<div class="sub">Баланс заработает после подключения API бота.</div>');
 }
+const ostat = x => x.cancelled ? "closed" : DONE_ORDERS.includes(x.id) ? "done" : REJECTED_ORDERS.includes(x.id) ? "closed" : "progress";
+const myProducts = () => user.username ? PRODUCTS.filter(p => (sellerOf(p) || "").toLowerCase() === user.username.toLowerCase()) : [];
+let ofilter = null;
+const mn = (at, ic, t, sub, badge) => '<div class="mn" ' + at + '><div class="ic">' + ic + '</div><div class="t"><b>' + t + '</b><span>' + sub + '</span></div>' + (badge ? '<span class="chip b">' + badge + '</span>' : '') + '<span class="ch">›</span></div>';
+const ofH = () => '<div class="chips">' + [["all","Все"],["progress","В процессе"],["done","Завершённые"]].map(c => '<button data-of="' + c[0] + '" class="' + ((ofilter || "all") === c[0] ? "on" : "") + '">' + c[1] + '</button>').join("") + '</div>';
 function vProfile(){
-  const t = [["me","👤 Профиль"],["bal","💰 Баланс"]];
-  return '<div class="chips">' + t.map(x => '<button data-pt="' + x[0] + '" class="' + (ptab === x[0] ? "on" : "") + '">' + x[1] + '</button>').join("") + '</div>' +
-    (ptab === "bal" ? balH() : '<div class="card row"><span>Тема оформления</span><button class="ib" data-th="1">' + (theme === "light" ? "🌙 Тёмная" : "☀️ Светлая") + '</button></div>' +
-    (me ? '<div class="sub" style="margin:0 2px 10px">✅ Аккаунт создан через Telegram · ' + new Date(me.created * 1000).toLocaleDateString("ru-RU") + '</div>' : '') + vProfMain());
+  const L = load(), cnt = k => L.filter(x => ostat(x) === k).length, nm = user.first_name || "Гость", back = '<button class="back" data-pt="me">‹ Меню</button>';
+  if (ptab === "bal") return back + balH();
+  if (ptab === "prod"){
+    const m = myProducts(), sold = SORD.filter(x => x.status === "done");
+    return back + '<h1>Мои товары</h1><div class="stat"><div><b>' + m.length + '</b><span>Товаров</span></div><div><b>' + sold.length + '</b><span>Продано</span></div><div><b>' + SORD.filter(x => ["new","processing","delivered"].includes(x.status)).length + '</b><span>Активных заказов</span></div><div><b>' + fmt(sold.reduce((a, x) => a + x.total, 0)) + '</b><span>Выручка</span></div></div>' +
+      (m.length ? '<div class="grid">' + m.map(cardH).join("") + '</div>' : '<div class="empty">У вас пока нет товаров. Чтобы начать продавать, напишите в поддержку.</div><button class="btn" data-w="' + SUPPORT + '" data-t="Здравствуйте! Хочу продавать свой товар в ASTERYX SHOP.">Стать продавцом</button>');
+  }
+  if (ptab === "set") return back + '<h1>Настройки</h1><div class="card row"><span>Тема оформления</span><button class="ib" data-th="1">' + (theme === "light" ? "🌙 Тёмная" : "☀️ Светлая") + '</button></div>' +
+    '<div class="card"><div class="sub">Аккаунт</div><b>' + esc(nm) + '</b><div class="sub">' + (user.username ? '@' + esc(user.username) : 'Ник не указан') + (user.id ? ' · ID ' + user.id : '') + '</div>' +
+    (me ? '<div class="sub" style="margin-top:6px">В магазине с ' + new Date(me.created * 1000).toLocaleDateString("ru-RU") + '</div>' : '') + '</div>' +
+    '<div class="gap"><button class="btn alt" data-w="' + SUPPORT + '">Чат поддержки</button><button class="btn alt" data-w="' + MANAGER + '">Написать менеджеру</button></div>' +
+    '<div class="sub" style="text-align:center;margin-top:14px">Версия ' + APP_VERSION + ' · данные: ' + dataState + '</div>';
+  return '<div class="hero"><div class="ava">' + (user.photo_url ? '<img src="' + esc(user.photo_url) + '" alt="">' : esc(nm[0].toUpperCase())) + '</div><div><b>' + esc(nm) + '</b><div class="s">' + (user.username ? '@' + esc(user.username) : 'Ник не указан') + '</div></div><div class="bal">Баланс<b>' + fmt(me ? me.balance : 0) + '</b></div></div>' +
+    mn('data-pt="bal"', "💰", "Баланс", "Пополнение и история операций") +
+    mn('data-of="all"', "📦", "Мои заказы", "Все ваши покупки", L.length || "") +
+    mn('data-of="progress"', "⏳", "В процессе", "Ждут выполнения или подтверждения", cnt("progress") || "") +
+    mn('data-of="done"', "✅", "Завершённые", "Успешные сделки", cnt("done") || "") +
+    mn('data-pt="prod"', "🛍", "Мои товары", "Товары, продажи и выручка", myProducts().length || "") +
+    (SORD.length ? mn('data-of="all"', "💼", "Заказы покупателей", "Заказы на ваши товары", SORD.length) : "") +
+    mn('data-th="1"', "🎨", "Оформление", theme === "light" ? "Сейчас светлая тема" : "Сейчас тёмная тема") +
+    mn('data-pt="set"', "⚙️", "Настройки", "Аккаунт и помощь") +
+    mn('data-w="' + SUPPORT + '"', "🛟", "Поддержка", "Написать в чат поддержки") +
+    (isAdmin ? mn('data-go="admin"', "🛠", "Админ-панель", "Управление магазином") : mn('data-w="' + SUPPORT + '" data-t="Здравствуйте! Хочу продавать свой товар в ASTERYX SHOP. Что для этого нужно?"', "💎", "Продать свой товар", "Стать продавцом"));
 }
 const isAdmin = !!((user.username && ADMINS.includes(user.username.toLowerCase())) || (user.id && ADMIN_IDS.includes(user.id)));
 const cart = {};
@@ -257,7 +288,7 @@ const fixImg = u => {
   u = (u || "").trim(); if (!u) return "";
   u = u.replace(/^http:\/\//i, "https://");
   let m = u.match(/drive\.google\.com\/file\/d\/([\w-]+)/) || u.match(/drive\.google\.com\/open\?id=([\w-]+)/);
-  if (m) return "https://drive.google.com/uc?export=view&id=" + m[1];
+  if (m) return "https://lh3.googleusercontent.com/d/" + m[1];
   m = u.match(/^https:\/\/(?:www\.)?imgur\.com\/(\w+)$/); if (m) return "https://i.imgur.com/" + m[1] + ".jpg";
   m = u.match(/^https:\/\/github\.com\/([^\/]+\/[^\/]+)\/blob\/(.+)$/); if (m) return "https://raw.githubusercontent.com/" + m[1] + "/" + m[2];
   if (/dropbox\.com/.test(u)) return u.replace("www.dropbox.com", "dl.dropboxusercontent.com").replace(/[?&]dl=0/, "");
@@ -380,8 +411,8 @@ function vReviews(){
     REVIEWS.map(x => revCard(x, true)).join("") : '<div class="empty">Отзывов пока нет.<br>Оценить товар можно после выполненного заказа.</div>');
 }
 function vOrders(){
-  const o = load().slice().reverse();
-  return sellerOrdersH() + '<h1>Мои заказы</h1>' + (o.length ? o.map(x => {
+  const o = load().slice().reverse().filter(x => !ofilter || ostat(x) === ofilter);
+  return sellerOrdersH() + '<h1>Мои заказы</h1>' + ofH() + (o.length ? o.map(x => {
     const done = DONE_ORDERS.includes(x.id) && !x.cancelled, rej = REJECTED_ORDERS.includes(x.id) && !x.cancelled && !done, S0 = {processing:["b","В работе"], delivered:["b","Ждёт вашего подтверждения"], problem:["r","Проблема"]}, st = (!x.cancelled && !done && !rej && S0[x.status]) || (x.cancelled ? ["r","Отменён"] : done ? ["g","Выполнено"] : rej ? ["r","Отклонён"] : ["b","В процессе"]);
     let h = '<div class="card"><div class="row"><b>Заказ №' + x.id + '</b><span class="chip ' + st[0] + '">' + st[1] + '</span></div>' +
       '<div class="sub" style="margin:4px 0 8px">' + esc(x.date) + '</div>' +
@@ -605,6 +636,7 @@ function bind(r){
   r.querySelectorAll("[data-cr]").forEach(b => b.onclick = () => { cReason = b.dataset.cr; const y = scrollY; render(); scrollTo(0, y); });
   r.querySelectorAll("[data-cno]").forEach(b => b.onclick = () => { cancelId = null; render(); });
   r.querySelectorAll("[data-cok]").forEach(b => b.onclick = () => cancelOrder(b.dataset.cok));
+  r.querySelectorAll("[data-of]").forEach(b => b.onclick = () => { ofilter = b.dataset.of === "all" ? null : b.dataset.of; go("orders"); });
   r.querySelectorAll("[data-stake]").forEach(b => b.onclick = () => sellerTake(b.dataset.stake));
   r.querySelectorAll("[data-sdone]").forEach(b => b.onclick = () => sellerDone(b.dataset.sdone));
   r.querySelectorAll("[data-conf]").forEach(b => b.onclick = () => confirmOrder(b.dataset.conf));
