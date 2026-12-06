@@ -40,12 +40,5 @@
    ]
   }
  ],
- "banners": [
-  {
-   "img": "https://ibb.co/V0dC0C7t",
-   "title": "RubUp",
-   "text": "Подарки можно улучшить в RubUp",
-   "url": "https://t.me/rubup?ysclid=mxbuw41dfq355155550"
-  }
- ]
+ "banners": []
 }
