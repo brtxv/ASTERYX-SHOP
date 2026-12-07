@@ -39,9 +39,9 @@ h2{font-size:17px;margin:0 0 8px}
 .back{border:0;background:none;color:var(--mu);font-size:15px;padding:4px 2px 10px}
 .ava{width:64px;height:64px;border-radius:50%;background:var(--ac);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;overflow:hidden}
 .ava img{width:100%;height:100%;object-fit:cover}
-.hero{background:var(--ac);border-radius:20px;padding:18px;margin-bottom:12px;color:#fff;display:flex;gap:14px;align-items:center;box-shadow:0 8px 24px #7c5cff44}
-.hero .ava{background:#ffffff33;flex:none}.hero b{font-size:18px}.hero .s{font-size:13px;opacity:.85}
-.hero .bal{margin-left:auto;text-align:right;font-size:12px;opacity:.95}.hero .bal b{display:block;font-size:20px}
+.phero{background:var(--ac);border-radius:20px;padding:18px;margin-bottom:12px;color:#fff;display:flex;gap:14px;align-items:center;box-shadow:0 8px 24px #7c5cff44}
+.phero .ava{background:#ffffff33;flex:none}.phero b{font-size:18px}.phero .s{font-size:13px;opacity:.85}
+.phero .bal{margin-left:auto;text-align:right;font-size:12px;opacity:.95}.phero .bal b{display:block;font-size:20px}
 .mn{display:flex;align-items:center;gap:12px;background:var(--sf);border:1px solid #ffffff12;border-radius:16px;padding:13px 14px;margin-bottom:8px}
 .mn .ic{width:38px;height:38px;border-radius:12px;background:var(--sf2);display:flex;align-items:center;justify-content:center;font-size:19px;flex:none}
 .mn .t{flex:1;min-width:0}.mn .t b{display:block;font-size:15px}.mn .t span{font-size:12px;color:var(--mu)}.mn .ch{color:var(--mu);font-size:20px}
@@ -127,6 +127,27 @@ h1{background:linear-gradient(90deg,#7c5cff,#29d3ff,#a78bff,#7c5cff);background-
 .wl{min-height:78vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:10px 18px}
 .wl .lg{font-size:60px;animation:bob 3s ease-in-out infinite}.wl .av{width:100px;height:100px;border-radius:50%;padding:3px;background:var(--ac);animation:ring 2.4s infinite}.wl .av .ava{width:100%;height:100%;font-size:40px;background:var(--sf2)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== оформление всего приложения ===== */
+@keyframes pulse{70%{box-shadow:0 0 0 7px #34d39900}100%{box-shadow:0 0 0 0 #34d39900}}
+h2{font-weight:700;letter-spacing:.2px}
+.inp{background:#ffffff0a;border-color:#ffffff22;transition:border-color .2s,box-shadow .2s}.inp:focus{border-color:#7c5cff;box-shadow:0 0 0 3px #7c5cff33}
+.chips button{transition:all .2s}.chips button.on{box-shadow:0 4px 14px #7c5cff66}
+.item{border-radius:20px}.item .name{font-weight:600}.item .info{padding:11px}.price{font-size:15px}
+.hero{border-radius:22px;box-shadow:0 12px 32px #0006}
+.card{border-radius:18px}.card.me{background:linear-gradient(135deg,#7c5cff55,#29d3ff33)}
+.qty{background:#ffffff0a;border-radius:13px;padding:3px}
+.nav{left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px));border-radius:24px;border:1px solid #ffffff1c;box-shadow:0 12px 34px #000a;padding:6px}
+.empty{border:1px dashed #ffffff22;border-radius:18px;margin:8px 0}
+details{background:linear-gradient(160deg,#ffffff0a,#ffffff03);border:1px solid #ffffff12;border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.stat b{font-size:24px}
+.onl{display:inline-flex;align-items:center;gap:7px;background:#34d39922;border:1px solid #34d39944;color:#6ee7b7;border-radius:20px;padding:5px 12px;font-size:12px;margin:-4px 0 10px}
+.onl i,.dot{width:8px;height:8px;border-radius:50%;background:#34d399;display:inline-block;animation:pulse 1.8s infinite}
+.dot.off{background:#8b8fb5;animation:none}
+.peer{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--mu);margin:-6px 2px 10px}
+.lv{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:2px 9px;border-radius:20px;background:linear-gradient(90deg,#7c5cff66,#29d3ff55);color:#fff;vertical-align:middle}
+.lvbar{height:8px;border-radius:6px;background:#ffffff14;overflow:hidden;margin-top:8px}.lvbar i{display:block;height:100%;background:var(--ac);border-radius:6px;transition:width .6s}
+[data-theme=light] .nav{background:#ffffffd9;border-color:#0000001a;box-shadow:0 10px 28px #0002}
 </style>
 </head>
 <body>
@@ -193,14 +214,15 @@ const fmt = n => n.toLocaleString("ru-RU") + " " + CURRENCY;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const user = (tg.initDataUnsafe && tg.initDataUnsafe.user) || {};
 const API_URL = "https://159-194-232-144.sslip.io";   /* адрес API бота, например https://api.mysite.ru (пока пусто: баланс и отзывы отключены) */
-let me = null, ptab = "me"; const SREV = []; let SORD = []; let WELCOMED = (() => { try{ return localStorage.getItem("welcomed") === "1"; }catch(e){ return false; } })();
+let me = null, ptab = "me"; const SREV = []; let SORD = []; let ONLINE = 0, SLV = {}, peer = null; let WELCOMED = (() => { try{ return localStorage.getItem("welcomed") === "1"; }catch(e){ return false; } })();
 const api = (p, b) => fetch(API_URL + p, {method:b ? "POST" : "GET", headers:{"Content-Type":"application/json", "X-Init-Data":tg.initData || ""}, body:b ? JSON.stringify(b) : undefined}).then(r => r.json());
 async function syncApi(){
   if (!API_URL || !user.id || !WELCOMED) return;
   try{
-    const [m, o, rv, sr, so] = await Promise.all([api("/api/me"), api("/api/orders"), api("/api/reviews"), api("/api/seller_reviews"), api("/api/seller/orders")]);
+    const [m, o, rv, sr, so, sl] = await Promise.all([api("/api/me"), api("/api/orders"), api("/api/reviews"), api("/api/seller_reviews"), api("/api/seller/orders"), api("/api/sellers")]);
     if (!m.error) me = m;
     SORD = so.orders || [];
+    ONLINE = m.online || ONLINE; SLV = {}; (sl.sellers || []).forEach(x => SLV[x.seller] = x);
     const L = load();
     (o.orders || []).forEach(x => {
       if (HID.includes(x.id)) return;
@@ -234,8 +256,9 @@ function sendReview(p){
   api("/api/review", {order_id:od.id, product_id:p.id, rating:pick, text:($("rt") || {}).value || ""}).then(r => { if (r.error) return tg.showAlert(r.error); tg.showAlert("Спасибо за отзыв!"); pick = 0; syncApi().then(render); }).catch(() => tg.showAlert("Нет связи с магазином"));
 }
 function balH(){
-  const h = (me && me.history) || [];
-  return '<h1>Баланс</h1><div class="card"><div class="sub">Ваш баланс</div><div style="font-size:30px;font-weight:800;margin:4px 0 12px">' + fmt(me ? me.balance : 0) + '</div><button class="btn" data-w="' + MANAGER + '" data-t="Здравствуйте! Хочу пополнить баланс в ASTERYX SHOP.">Пополнить</button></div>' +
+  const h = (me && me.history) || [], er = me ? (me.earned || 0) : 0;
+  return '<h1>Баланс</h1><div class="card"><div class="sub">Ваш баланс</div><div style="font-size:30px;font-weight:800;margin:4px 0 12px">' + fmt(me ? me.balance : 0) + '</div>' + (er ? '<div class="sub" style="margin-bottom:10px">💼 Доступно к выводу: ' + fmt(er) + '</div>' : '') + '<button class="btn" data-w="' + MANAGER + '" data-t="Здравствуйте! Хочу пополнить баланс в ASTERYX SHOP.">Пополнить</button></div>' +
+    (er ? '<div class="card"><h2>Вывод средств</h2><input class="inp" id="wa" inputmode="numeric" placeholder="Сумма (от 100 ₽)" style="margin-bottom:8px"><input class="inp" id="wd" placeholder="Реквизиты: карта или кошелёк" style="margin-bottom:8px"><button class="btn" data-wd="1">Запросить вывод</button><div class="sub" style="margin-top:6px">Выплаты вручную. Выводятся только деньги, заработанные на продажах.</div></div>' : '') +
     '<div class="card"><h2>История</h2>' + (h.length ? h.map(x => '<div class="li"><div class="mid"><b>' + esc(x.note || "Операция") + '</b><span class="sub">' + new Date(x.created * 1000).toLocaleString("ru-RU") + '</span></div><b>' + (x.amount > 0 ? "+" : "") + fmt(x.amount) + '</b></div>').join("") : '<div class="sub">Операций пока нет</div>') + '</div>' +
     (API_URL ? '' : '<div class="sub">Баланс заработает после подключения API бота.</div>');
 }
@@ -285,8 +308,8 @@ function vProfile(){
     (me ? '<div class="sub" style="margin-top:6px">В магазине с ' + new Date(me.created * 1000).toLocaleDateString("ru-RU") + '</div>' : '') + '</div>' +
     '<div class="gap"><button class="btn alt" data-w="' + SUPPORT + '">Чат поддержки</button><button class="btn alt" data-w="' + MANAGER + '">Написать менеджеру</button></div>' +
     '<div class="sub" style="text-align:center;margin-top:14px">Версия ' + APP_VERSION + ' · данные: ' + dataState + '</div>';
-  return '<div class="hero"><div class="ava">' + (user.photo_url ? '<img src="' + esc(user.photo_url) + '" alt="">' : esc(nm[0].toUpperCase())) + '</div><div><b>' + esc(nm) + '</b><div class="s">' + (user.username ? '@' + esc(user.username) : 'Ник не указан') + '</div></div><div class="bal">Баланс<b>' + fmt(me ? me.balance : 0) + '</b></div></div>' +
-    mn('data-pt="bal"', "💰", "Баланс", "Пополнение и история операций") +
+  return '<div class="phero"><div class="ava">' + (user.photo_url ? '<img src="' + esc(user.photo_url) + '" alt="">' : esc(nm[0].toUpperCase())) + '</div><div><b>' + esc(nm) + '</b><div class="s">' + (user.username ? '@' + esc(user.username) : 'Ник не указан') + ' ' + lvH(user.username) + '</div></div><div class="bal">Баланс<b>' + fmt(me ? me.balance : 0) + '</b></div></div>' +
+    mn('data-pt="bal"', "💰", "Баланс", "Пополнение, вывод и история") +
     mn('data-of="all"', "📦", "Мои заказы", "Все ваши покупки", L.length || "") +
     mn('data-of="progress"', "⏳", "В процессе", "Ждут выполнения или подтверждения", cnt("progress") || "") +
     mn('data-of="done"', "✅", "Завершённые", "Успешные сделки", cnt("done") || "") +
@@ -315,19 +338,19 @@ function chat(u, t){
 }
 let chats = [], thread = null, msgs = [];
 async function loadChats(){ if (!API_URL || !user.id) return; try{ const r = await api("/api/chats"); chats = r.chats || []; }catch(e){} }
-async function openThread(id){ if (!chats.find(c => c.id === id)) await loadChats(); thread = id; msgs = []; go("chat"); pollChat(); }
-const msgsH = () => msgs.length ? msgs.map(m => '<div class="card" style="' + (m.mine ? 'margin-left:36px;background:var(--sf2)' : 'margin-right:36px') + '"><div class="sub">' + esc(m.name) + ' · ' + new Date(m.created * 1000).toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit"}) + '</div><div style="white-space:pre-wrap;font-size:14px;margin-top:4px">' + esc(m.text) + '</div></div>').join("") : '<div class="empty">Сообщений пока нет</div>';
+async function openThread(id){ if (!chats.find(c => c.id === id)) await loadChats(); thread = id; msgs = []; peer = null; go("chat"); pollChat(); }
+const msgsH = () => msgs.length ? msgs.map(m => '<div class="card' + (m.mine ? ' me' : '') + '" style="' + (m.mine ? 'margin-left:36px' : 'margin-right:36px') + '"><div class="sub">' + esc(m.name) + ' · ' + new Date(m.created * 1000).toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit"}) + '</div><div style="white-space:pre-wrap;font-size:14px;margin-top:4px">' + esc(m.text) + '</div></div>').join("") : '<div class="empty">Сообщений пока нет</div>';
 function vChats(){
   return '<h1>Чаты</h1>' + (!API_URL ? '<div class="empty">Чаты заработают после подключения API бота.</div>' : chats.length ? chats.map(c => '<div class="card" data-ch="' + esc(c.id) + '"><div class="row"><b>' + esc(c.title) + '</b>' + (c.unread ? '<span class="chip r">' + c.unread + '</span>' : '') + '</div><div class="sub" style="margin-top:4px">' + esc(c.last || "Сообщений пока нет") + '</div></div>').join("") : '<div class="empty">Загрузка…</div>');
 }
 function vChat(){
   const c = chats.find(x => x.id === thread) || {title:"Чат"};
-  return '<button class="back" data-go="chats">‹ Чаты</button><h1>' + esc(c.title) + '</h1><div id="msgs">' + msgsH() + '</div>' +
+  return '<button class="back" data-go="chats">‹ Чаты</button><h1>' + esc(c.title) + '</h1><div class="peer" id="peer">' + peerH() + '</div><div id="msgs">' + msgsH() + '</div>' +
     (c.readonly ? '' : '<div class="tools" style="position:fixed;left:12px;right:12px;bottom:calc(64px + env(safe-area-inset-bottom,0px));background:var(--bg);padding:6px 0;margin:0"><input class="inp" id="mi" placeholder="Сообщение"><button class="btn" style="width:80px" data-send="1">➤</button></div>');
 }
 async function pollChat(){
   if (view !== "chat" || !thread) return;
-  try{ const r = await api("/api/chat?thread=" + encodeURIComponent(thread)); if (r.messages){ const n = msgs.length; msgs = r.messages; const e = $("msgs"); if (e && n !== msgs.length){ e.innerHTML = msgsH(); scrollTo(0, document.body.scrollHeight); } } }catch(e){}
+  try{ const r = await api("/api/chat?thread=" + encodeURIComponent(thread)); if (r.messages){ const n = msgs.length; msgs = r.messages; peer = r.peer || null; const pe = $("peer"); if (pe) pe.innerHTML = peerH(); const e = $("msgs"); if (e && n !== msgs.length){ e.innerHTML = msgsH(); scrollTo(0, document.body.scrollHeight); } } }catch(e){}
 }
 async function sendMsg(){
   const i = $("mi"), t = i ? i.value.trim() : ""; if (!t) return; i.value = "";
@@ -335,6 +358,7 @@ async function sendMsg(){
   pollChat();
 }
 setInterval(pollChat, 4000);
+setInterval(heartbeat, 30000);
 setInterval(() => { if (API_URL && view === "orders" && !cancelId) syncApi().then(() => { if (view === "orders" && !cancelId) render(); }); }, 10000);
 const total = () => PRODUCTS.reduce((s, p) => s + (cart[p.id] || 0) * p.price, 0);
 const revs = id => REVIEWS.filter(r => !id || !r.product || r.product === id);
@@ -354,7 +378,8 @@ const fixImg = u => {
 const checkImg = u => new Promise(r => { const i = new Image(), t = setTimeout(() => r(false), 10000); i.onload = () => { clearTimeout(t); r(true); }; i.onerror = () => { clearTimeout(t); r(false); }; i.referrerPolicy = "no-referrer"; i.src = u; });
 const pic = p => p.img ? '<img src="' + esc(fixImg(p.img)) + '" referrerpolicy="no-referrer" alt="" loading="lazy">' : p.emoji;
 const priceH = p => '<div class="price">' + (p.old ? '<s class="old">' + fmt(p.old) + '</s>' : '') + fmt(p.price) + '</div>';
-const badges = p => (p.old || p.hit) ? '<div class="badges">' + (p.old ? '<span>−' + Math.round((1 - p.price / p.old) * 100) + '%</span>' : '') + (p.hit ? '<span class="h">🔥 Хит</span>' : '') + '</div>' : '';
+const isHit = p => p.hit || (revs(p.id).length >= 3 && avg(revs(p.id)) >= 4.5);
+const badges = p => (p.old || isHit(p)) ? '<div class="badges">' + (p.old ? '<span>−' + Math.round((1 - p.price / p.old) * 100) + '%</span>' : '') + (isHit(p) ? '<span class="h">🔥 Хит</span>' : '') + '</div>' : '';
 const favBtn = p => '<button class="fav ' + (isFav(p.id) ? "on" : "") + '" data-f="' + p.id + '">' + (isFav(p.id) ? "♥" : "♡") + '</button>';
 const gameOf = p => p.game || GAMES[0].name;
 const secs = g => { const G = GAMES.find(x => x.name === g); return [...new Set([...(G ? G.sections : []), ...PRODUCTS.filter(p => gameOf(p) === g).map(p => p.cat)])].filter(Boolean); };
@@ -432,7 +457,7 @@ function refresh(){
 }
 function vCatalog(){
   const sc = gm ? secs(gm) : [];
-  return (gm ? '<button class="back" data-gmback="1">‹ Все игры</button>' : '') + '<h1>' + (gm ? esc(gm) : '⭐ ' + SHOP_NAME) + '</h1><div class="tools"><input class="inp" id="q" placeholder="Поиск" value="' + esc(q) + '"><select class="inp" id="so">' +
+  return (gm ? '<button class="back" data-gmback="1">‹ Все игры</button>' : '') + '<h1>' + (gm ? esc(gm) : '⭐ ' + SHOP_NAME) + '</h1>' + onlH() + '<div class="tools"><input class="inp" id="q" placeholder="Поиск" value="' + esc(q) + '"><select class="inp" id="so">' +
     [["def","По умолчанию"],["up","Цена ↑"],["down","Цена ↓"],["rate","По рейтингу"]].map(o => '<option value="' + o[0] + '"' + (sort === o[0] ? " selected" : "") + '>' + o[1] + '</option>').join("") + '</select></div><div id="bnw">' + (homeNow() ? bannerH() : '') + '</div>' +
     '<div class="chips">' + (sc.length ? '<button data-cf="all" class="' + (cf === "all" && !favOnly ? "on" : "") + '">Все</button>' + sc.map(x => '<button data-cf="' + esc(x) + '" class="' + (cf === x && !favOnly ? "on" : "") + '">' + esc(x) + '</button>').join("") : '') +
     '<button data-fo="1" class="' + (favOnly ? "on" : "") + '">♥ Избранное</button></div><div id="list">' + bodyH() + '</div>' +
@@ -443,7 +468,7 @@ function vProduct(){
   let h = '<button class="back" data-go="catalog">‹ Каталог</button><div class="hero">' + badges(p) + favBtn(p) + '<div class="pic">' + pic(p) + '</div></div>' +
     '<div class="card"><h2>' + p.name + '</h2><div style="font-size:20px">' + priceH(p) + '</div>' +
     (a ? '<div class="sub" style="margin-top:6px">Оценка ' + a.toFixed(1) + ' / 5 · отзывов: ' + r.length + '</div>' + meter(a) : '') +
-    '<div class="sub" style="margin-top:10px">Продавец: <span class="lk" data-sl="' + esc(seller || "") + '">' + (seller ? '@' + esc(seller) : SHOP_NAME) + ' ›</span></div>' +
+    '<div class="sub" style="margin-top:10px">Продавец: <span class="lk" data-sl="' + esc(seller || "") + '">' + (seller ? '@' + esc(seller) : SHOP_NAME) + ' ›</span> ' + lvH(seller) + '</div>' +
     '<div class="gap" style="margin-top:12px">' + qtyBlock(p) +
     '<button class="btn alt" data-w="' + (seller || MANAGER) + '">Написать продавцу</button></div></div>' +
     '<div class="card"><h2>Описание</h2><div style="font-size:14px;line-height:1.5;white-space:pre-line">' + esc(p.about || DEFAULT_ABOUT) + '</div></div>';
@@ -457,9 +482,9 @@ function vSeller(){
   const sv = SREV.filter(r => (r.seller || "") === (cur || "").toLowerCase()), rr = sv.length ? sv : REVIEWS.filter(r => ids.includes(r.product)), a = avg(rr), nm = cur ? '@' + cur : SHOP_NAME;
   const info = (SELLERS[cur] && SELLERS[cur].about) || (cur ? "" : "Официальный магазин площадки.");
   return '<button class="back" data-go="catalog">‹ Каталог</button><div class="card row" style="justify-content:flex-start;gap:14px"><div class="ava">' + esc((cur || SHOP_NAME)[0].toUpperCase()) + '</div><div><h2 style="margin:0">' + esc(nm) + '</h2>' +
-    '<div class="sub">Товаров: ' + l.length + (a ? ' · оценка ★ ' + a.toFixed(1) + ' / 5 (' + rr.length + ')' : ' · оценок пока нет') + '</div></div></div>' +
+    '<div style="margin:4px 0">' + (cur ? lvH(cur) + ' <span class="sub">' + ((SLV[cur.toLowerCase()] || {}).online ? '🟢 в сети' : '⚪ не в сети') + '</span>' : '') + '</div><div class="sub">Товаров: ' + l.length + (a ? ' · оценка ★ ' + a.toFixed(1) + ' / 5 (' + rr.length + ')' : ' · оценок пока нет') + '</div></div></div>' +
     (a ? '<div class="card"><div class="row"><b>Средняя оценка</b><b>' + a.toFixed(1) + ' / 5</b></div>' + meter(a) + '</div>' : '') +
-    (info ? '<div class="card"><div style="font-size:14px;line-height:1.5;white-space:pre-line">' + esc(info) + '</div></div>' : '') +
+    lvCard(cur) + (info ? '<div class="card"><div style="font-size:14px;line-height:1.5;white-space:pre-line">' + esc(info) + '</div></div>' : '') +
     '<button class="btn alt" style="margin-bottom:12px" data-w="' + (cur || MANAGER) + '">Написать продавцу</button><h2 style="margin:4px 2px 8px">Товары продавца</h2><div class="grid">' + l.map(cardH).join("") + '</div>' + sellerRevH(sv);
 }
 function vReviews(){
@@ -481,7 +506,9 @@ function vOrders(){
       ? '<div style="margin-top:12px"><b style="font-size:14px">Причина отмены</b><div class="chips" style="flex-wrap:wrap;margin:8px 0">' + REASONS.map(r => '<button data-cr="' + r + '" class="' + (cReason === r ? "on" : "") + '">' + r + '</button>').join("") +
         '</div><textarea class="inp" id="cc" placeholder="Комментарий (обязателен для «Другое»)">' + esc(cComment) + '</textarea><div class="gap" style="margin-top:8px"><button class="btn" data-cok="' + x.id + '">Подтвердить отмену</button><button class="btn alt" data-cno="1">Назад</button></div></div>'
       : '<button class="btn alt" style="margin-top:12px" data-cx="' + x.id + '">Отменить заказ</button>';
+    if (fin) h += '<button class="btn alt" style="margin-top:10px" data-del="' + x.id + '">🗑 Удалить из истории</button>';
     if (!x.cancelled && x.seller && !done && !rej){
+      h += '<div class="sub" style="margin-top:10px">🔒 Оплата заморожена: продавец получит деньги после вашего подтверждения</div>';
       if (x.status === "delivered") h += '<button class="btn" style="margin-top:12px" data-conf="' + x.id + '">✅ Подтвердить получение</button>';
       h += '<button class="btn alt" style="margin-top:8px" data-oc="' + x.id + '">💬 Чат с продавцом</button>';
       if (x.status === "processing" || x.status === "delivered") h += '<button class="btn alt" style="margin-top:8px" data-prob="' + x.id + '">⚠️ Сообщить о проблеме</button>';
@@ -499,6 +526,18 @@ function cancelOrder(id){
   const t = "Отмена заказа №" + id + "\nПричина: " + cReason + (c ? "\nКомментарий: " + c : "") + (user.username ? "\nМой ник: @" + user.username : "");
   cancelId = null; render(); API_URL ? api("/api/cancel", {id, reason:cReason, comment:c}).catch(() => {}) : chat(OWNER, t);
 }
+const LEVELS = [[0,"🌱","Новичок"],[3,"🥉","Проверенный"],[10,"🥈","Надёжный"],[30,"🥇","Топ-продавец"],[100,"💎","Легенда"]];
+const lvH = n => { const v = SLV[(n || "").toLowerCase()]; return v ? '<span class="lv">' + v.icon + ' ' + v.level + '</span>' : ''; };
+const lvCard = n => {
+  const v = SLV[(n || "").toLowerCase()]; if (!v) return "";
+  const i = LEVELS.reduce((a, l, k) => v.deals >= l[0] ? k : a, 0), nx = LEVELS[i + 1];
+  return '<div class="card"><div class="row"><b>' + v.icon + ' ' + v.level + '</b><span class="sub">Сделок: ' + v.deals + '</span></div>' +
+    (nx ? '<div class="lvbar"><i style="width:' + Math.min(100, Math.round((v.deals - LEVELS[i][0]) / (nx[0] - LEVELS[i][0]) * 100)) + '%"></i></div><div class="sub" style="margin-top:6px">До «' + nx[2] + '» осталось сделок: ' + (nx[0] - v.deals) + '</div>' : '<div class="sub" style="margin-top:6px">Максимальный уровень 🎉</div>') + '</div>';
+};
+const onlH = () => ONLINE ? '<div class="onl"><i></i>Сейчас онлайн: <b id="onl">' + ONLINE + '</b></div>' : '';
+const ago = t => { if (!t) return "не в сети"; const m = Math.floor((Date.now() / 1000 - t) / 60); return m < 1 ? "только что" : m < 60 ? "был(а) " + m + " мин назад" : m < 1440 ? "был(а) " + Math.floor(m / 60) + " ч назад" : "был(а) давно"; };
+const peerH = () => peer ? '<i class="dot' + (peer.online ? '' : ' off') + '"></i>' + (peer.online ? '<b style="color:#6ee7b7">В сети</b>' : ago(peer.seen)) : '';
+async function heartbeat(){ if (!API_URL || !WELCOMED) return; try{ const r = await api("/api/ping"); if (r.online){ ONLINE = r.online; const e = $("onl"); if (e) e.textContent = ONLINE; } }catch(e){} }
 const SST = {new:["b","Новый"], processing:["b","В работе"], delivered:["b","Ждёт подтверждения"], problem:["r","Проблема"], done:["g","Завершён"], rejected:["r","Отклонён"], cancelled:["r","Отменён"]};
 function sellerOrdersH(){
   if (!SORD.length) return "";
@@ -510,7 +549,7 @@ function sellerOrdersH(){
       '<div class="row" style="margin-top:8px"><span>Итого</span><b class="price">' + fmt(x.total) + '</b></div>';
     if (x.status === "new") h += '<button class="btn" style="margin-top:12px" data-stake="' + x.id + '">⏳ Взять в работу</button>';
     if (x.status === "processing") h += '<button class="btn" style="margin-top:12px" data-sdone="' + x.id + '">✅ Заказ выполнен</button>';
-    if (x.status === "delivered") h += '<div class="sub" style="margin-top:8px">Ждём подтверждения покупателя</div>';
+    if (["new","processing","delivered"].includes(x.status)) h += '<div class="sub" style="margin-top:8px">' + (x.status === "delivered" ? "Ждём подтверждения покупателя. " : "") + 'Деньги придут на баланс после подтверждения получения</div>';
     if (x.status === "problem") h += '<div class="sub" style="margin-top:8px">Покупатель сообщил о проблеме — разбирается поддержка</div>';
     if (["new","processing","delivered","problem"].includes(x.status)) h += '<button class="btn alt" style="margin-top:8px" data-oc="' + x.id + '">💬 Чат с покупателем</button>';
     return h + '</div>';
@@ -697,6 +736,8 @@ function bind(r){
   r.querySelectorAll("[data-of]").forEach(b => b.onclick = () => { ofilter = b.dataset.of === "all" ? null : b.dataset.of; go("orders"); });
   r.querySelectorAll("[data-login]").forEach(b => b.onclick = doLogin);
   r.querySelectorAll("[data-ext]").forEach(b => b.onclick = () => { const u = "https://t.me/asteryxbot"; tg.openTelegramLink ? tg.openTelegramLink(u) : window.open(u); });
+  r.querySelectorAll("[data-wd]").forEach(b => b.onclick = () => api("/api/withdraw", {amount:+($("wa").value || 0), details:$("wd").value}).then(x => { if (x.error) return tg.showAlert(x.error); tg.showAlert("Заявка отправлена. Сумма списана с баланса, выплату оформит менеджер."); syncApi().then(render); }).catch(() => tg.showAlert("Нет связи с магазином")));
+  r.querySelectorAll("[data-del]").forEach(b => b.onclick = () => delOrder(b.dataset.del));
   r.querySelectorAll("[data-clr]").forEach(b => b.onclick = clearOrders);
   r.querySelectorAll("[data-lp]").forEach(el => {
     let t = null;
@@ -757,11 +798,13 @@ function send(){
   go("orders");
 }
 tg.MainButton.onClick(() => {
-  if (tg.showConfirm) tg.showConfirm("Отправить заказ на " + fmt(total()) + "?", ok => { if (ok) send(); });
-  else send();
+  const t = total(), bal = me ? me.balance : 0;
+  if (API_URL && bal < t){ const m = "Не хватает " + fmt(t - bal) + " на балансе (у вас " + fmt(bal) + "). Пополнить баланс?"; return tg.showConfirm ? tg.showConfirm(m, ok => { if (ok){ ptab = "bal"; go("profile"); } }) : tg.showAlert(m); }
+  const q = API_URL ? "Оплатить " + fmt(t) + " с баланса? Деньги будут заморожены до подтверждения получения." : "Отправить заказ на " + fmt(t) + "?";
+  tg.showConfirm ? tg.showConfirm(q, ok => { if (ok) send(); }) : send();
 });
 tg.BackButton.onClick(() => { if (view === "catalog"){ gm = null; cf = "all"; q = ""; render(); } else go(view === "admin" ? "profile" : view === "chat" ? "chats" : "catalog"); });
-render(); anim();
+render(); anim(); heartbeat();
 loadData().then(syncApi).then(render);
 </script>
 </body>
