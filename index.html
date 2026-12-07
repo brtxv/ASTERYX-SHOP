@@ -214,7 +214,7 @@ const fmt = n => n.toLocaleString("ru-RU") + " " + CURRENCY;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const user = (tg.initDataUnsafe && tg.initDataUnsafe.user) || {};
 const API_URL = "https://159-194-232-144.sslip.io";   /* адрес API бота, например https://api.mysite.ru (пока пусто: баланс и отзывы отключены) */
-let me = null, ptab = "me"; const SREV = []; let SORD = []; let ONLINE = 0, SLV = {}, peer = null; let WELCOMED = (() => { try{ return localStorage.getItem("welcomed") === "1"; }catch(e){ return false; } })();
+let me = null, ptab = "me"; const SREV = []; let SORD = []; let ONLINE = 0, SLV = {}, peer = null, TOP = null; let WELCOMED = (() => { try{ return localStorage.getItem("welcomed") === "1"; }catch(e){ return false; } })();
 const api = (p, b) => fetch(API_URL + p, {method:b ? "POST" : "GET", headers:{"Content-Type":"application/json", "X-Init-Data":tg.initData || ""}, body:b ? JSON.stringify(b) : undefined}).then(r => r.json());
 async function syncApi(){
   if (!API_URL || !user.id || !WELCOMED) return;
@@ -257,7 +257,7 @@ function sendReview(p){
 }
 function balH(){
   const h = (me && me.history) || [], er = me ? (me.earned || 0) : 0;
-  return '<h1>Баланс</h1><div class="card"><div class="sub">Ваш баланс</div><div style="font-size:30px;font-weight:800;margin:4px 0 12px">' + fmt(me ? me.balance : 0) + '</div>' + (er ? '<div class="sub" style="margin-bottom:10px">💼 Доступно к выводу: ' + fmt(er) + '</div>' : '') + '<button class="btn" data-w="' + MANAGER + '" data-t="Здравствуйте! Хочу пополнить баланс в ASTERYX SHOP.">Пополнить</button></div>' +
+  return '<h1>Баланс</h1><div class="card"><div class="sub">Ваш баланс</div><div style="font-size:30px;font-weight:800;margin:4px 0 12px">' + fmt(me ? me.balance : 0) + '</div>' + (er ? '<div class="sub" style="margin-bottom:10px">💼 Доступно к выводу: ' + fmt(er) + '</div>' : '') + (TOP ? '<div class="card" style="background:linear-gradient(135deg,#7c5cff33,#29d3ff22)"><h2>Пополнение на ' + fmt(TOP.amount) + '</h2><div style="white-space:pre-line;font-size:14px;line-height:1.5">' + esc(TOP.info) + '</div><div class="sub" style="margin:10px 0 6px">Укажите в комментарии к платежу:</div><span class="lv" style="font-size:15px;padding:6px 14px">' + esc(TOP.code) + '</span><div class="gap" style="margin-top:12px"><button class="btn" data-tpaid="1">✅ Я оплатил</button><button class="btn alt" data-tcancel="1">Отмена</button></div></div>' : '<input class="inp" id="ta" inputmode="numeric" placeholder="Сумма пополнения, ₽" style="margin-bottom:8px"><div class="chips">' + [100, 300, 500, 1000].map(n => '<button data-tq="' + n + '">' + n + ' ₽</button>').join("") + '</div><button class="btn" data-topup="1">Пополнить</button>') + '</div>' +
     (er ? '<div class="card"><h2>Вывод средств</h2><input class="inp" id="wa" inputmode="numeric" placeholder="Сумма (от 100 ₽)" style="margin-bottom:8px"><input class="inp" id="wd" placeholder="Реквизиты: карта или кошелёк" style="margin-bottom:8px"><button class="btn" data-wd="1">Запросить вывод</button><div class="sub" style="margin-top:6px">Выплаты вручную. Выводятся только деньги, заработанные на продажах.</div></div>' : '') +
     '<div class="card"><h2>История</h2>' + (h.length ? h.map(x => '<div class="li"><div class="mid"><b>' + esc(x.note || "Операция") + '</b><span class="sub">' + new Date(x.created * 1000).toLocaleString("ru-RU") + '</span></div><b>' + (x.amount > 0 ? "+" : "") + fmt(x.amount) + '</b></div>').join("") : '<div class="sub">Операций пока нет</div>') + '</div>' +
     (API_URL ? '' : '<div class="sub">Баланс заработает после подключения API бота.</div>');
@@ -404,7 +404,7 @@ function change(id, d){
   tg.HapticFeedback && tg.HapticFeedback.selectionChanged();
   render();
 }
-function go(v, id){ view = v; cur = id || null; pick = 0; cancelId = null; render(); anim(); window.scrollTo(0, 0); if (v === "chats") loadChats().then(() => { if (view === "chats") render(); }); }
+function go(v, id){ view = v; cur = id || null; pick = 0; cancelId = null; render(); anim(); window.scrollTo(0, 0); if (v === "profile") syncApi().then(() => { if (view === "profile") render(); }); if (v === "chats") loadChats().then(() => { if (view === "chats") render(); }); }
 
 function qtyBlock(p){
   const n = cart[p.id] || 0;
@@ -737,6 +737,10 @@ function bind(r){
   r.querySelectorAll("[data-login]").forEach(b => b.onclick = doLogin);
   r.querySelectorAll("[data-ext]").forEach(b => b.onclick = () => { const u = "https://t.me/asteryxbot"; tg.openTelegramLink ? tg.openTelegramLink(u) : window.open(u); });
   r.querySelectorAll("[data-wd]").forEach(b => b.onclick = () => api("/api/withdraw", {amount:+($("wa").value || 0), details:$("wd").value}).then(x => { if (x.error) return tg.showAlert(x.error); tg.showAlert("Заявка отправлена. Сумма списана с баланса, выплату оформит менеджер."); syncApi().then(render); }).catch(() => tg.showAlert("Нет связи с магазином")));
+  r.querySelectorAll("[data-tq]").forEach(b => b.onclick = () => { $("ta").value = b.dataset.tq; });
+  r.querySelectorAll("[data-topup]").forEach(b => b.onclick = () => api("/api/topup", {amount:+($("ta").value || 0)}).then(x => { if (x.error) return tg.showAlert(x.error); TOP = x; render(); }).catch(() => tg.showAlert("Нет связи с магазином")));
+  r.querySelectorAll("[data-tpaid]").forEach(b => b.onclick = () => api("/api/topup_paid", {id:TOP.id}).then(x => { if (x.error) return tg.showAlert(x.error); TOP = null; tg.showAlert("Заявка отправлена. Баланс пополнится после проверки платежа. Чек можно отправить в чат поддержки."); render(); }).catch(() => tg.showAlert("Нет связи с магазином")));
+  r.querySelectorAll("[data-tcancel]").forEach(b => b.onclick = () => { TOP = null; render(); });
   r.querySelectorAll("[data-del]").forEach(b => b.onclick = () => delOrder(b.dataset.del));
   r.querySelectorAll("[data-clr]").forEach(b => b.onclick = clearOrders);
   r.querySelectorAll("[data-lp]").forEach(el => {
