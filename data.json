@@ -18,6 +18,15 @@
    "old": 700000,
    "seller": "bekkkk01",
    "id": 2
+  },
+  {
+   "name": "Stars",
+   "price": 2000,
+   "game": "Telegram",
+   "cat": "Stars",
+   "emoji": "🛒",
+   "seller": "icerbis",
+   "id": 3
   }
  ],
  "reviews": [],
