@@ -160,6 +160,10 @@ details{background:linear-gradient(160deg,#ffffff0a,#ffffff03);border:1px solid 
 .btn:not(.alt)::after{content:"";position:absolute;top:0;left:0;width:35%;height:100%;background:linear-gradient(100deg,transparent,#ffffff40,transparent);transform:translateX(-130%) skewX(-20deg);animation:shn 4.5s ease-in-out infinite;pointer-events:none}
 #nav button{transition:transform .25s,color .25s}#nav button.on{transform:translateY(-2px)}
 .chips button{transition:transform .2s,background .25s,box-shadow .25s}.chips button:active{transform:scale(.94)}.chips button.on{box-shadow:0 0 16px #7c5cff55}
+@keyframes crn{to{background-position:-200% 0}}
+@keyframes crg{0%,100%{box-shadow:0 0 8px #ff2d5566}50%{box-shadow:0 0 20px #ff2d55cc}}
+.crown{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.2px;color:#fff;vertical-align:middle;cursor:pointer;background:linear-gradient(110deg,#d4002a 0%,#ff4d6d 35%,#ff9a8b 50%,#ff4d6d 65%,#d4002a 100%);background-size:200% 100%;animation:crn 3.2s linear infinite,crg 2.4s ease-in-out infinite;text-shadow:0 1px 2px #0006}
+.crown::after{content:"";position:absolute;top:0;left:0;width:40%;height:100%;background:linear-gradient(100deg,transparent,#ffffff77,transparent);transform:translateX(-130%) skewX(-20deg);animation:shn 3s ease-in-out infinite;pointer-events:none}
 .cimg{max-width:100%;max-height:260px;border-radius:12px;margin-top:6px;display:block}.hrt{font-size:20px;color:#ff6b9d}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -353,24 +357,33 @@ function chat(u, t){
 let chats = [], thread = null, msgs = [];
 async function loadChats(){ if (!API_URL || !user.id) return; try{ const r = await api("/api/chats"); chats = r.chats || []; }catch(e){} }
 async function openThread(id){ if (!chats.find(c => c.id === id)) await loadChats(); thread = id; msgs = []; peer = null; go("chat"); pollChat(); }
-const msgsH = () => msgs.length ? msgs.map(m => '<div class="card' + (m.mine ? ' me' : '') + '" style="' + (m.mine ? 'margin-left:36px' : 'margin-right:36px') + '"><div class="sub">' + esc(m.name) + ' · ' + new Date(m.created * 1000).toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit"}) + '</div><div style="white-space:pre-wrap;font-size:14px;margin-top:4px">' + msgBody(m.text) + '</div></div>').join("") : '<div class="empty">Сообщений пока нет</div>';
+const msgsH = () => msgs.length ? msgs.map(m => '<div class="card' + (m.mine ? ' me' : '') + '" style="' + (m.mine ? 'margin-left:36px' : 'margin-right:36px') + '"><div class="sub">' + esc(m.name) + (m.official ? CR : '') + ' · ' + new Date(m.created * 1000).toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit"}) + '</div><div style="white-space:pre-wrap;font-size:14px;margin-top:4px">' + msgBody(m.text) + '</div></div>').join("") : '<div class="empty">Сообщений пока нет</div>';
+const CR = '<span class="crown" data-crown="1">👑 Создатель</span>', crown = n => (n || "").toLowerCase() === OWNER.toLowerCase() ? CR : "";
 const prev = t => !t ? "Сообщений пока нет" : /^\[img:/.test(t) ? "📷 Фото" : /^\[file:/.test(t) ? "📎 Файл" : t;
-const msgBody = t => { const m = /^\[(img|file):([0-9a-f]{24}\.\w+)\|(.*)\]$/.exec(t || ""); if (!m) return esc(t); const u = API_URL + "/api/file/" + m[2]; return m[1] === "img" ? '<img class="cimg" loading="lazy" src="' + u + '" data-ol="' + u + '" alt="">' : '<span class="lk" data-ol="' + u + '">📎 ' + esc(m[3]) + '</span>'; };
+const msgBody = t => { const m = /^\[(img|file):([0-9a-f]{24}\.\w+)\|(.*)\]$/.exec(t || ""); if (!m){ const l = (t || "").trim(); if (/^https?:\/\/\S+$/.test(l) && /\.(png|jpe?g|webp|gif)(\?\S*)?$|ibb\.co|imgur\.com/i.test(l)){ const iu = fixImg(l); return '<img class="cimg" loading="lazy" referrerpolicy="no-referrer" src="' + esc(iu) + '" data-ol="' + esc(iu) + '" alt="">'; } return esc(t); } const u = API_URL + "/api/file/" + m[2]; return m[1] === "img" ? '<img class="cimg" loading="lazy" src="' + u + '" data-ol="' + u + '" alt="">' : '<span class="lk" data-ol="' + u + '">📎 ' + esc(m[3]) + '</span>'; };
+const toJpeg = f => new Promise((res, rej) => {
+  const u = URL.createObjectURL(f), im = new Image();
+  im.onload = () => { try{ const k = Math.min(1, 1400 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas"); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); c.toBlob(x => { URL.revokeObjectURL(u); x ? res(x) : rej(); }, "image/jpeg", 0.82); }catch(e){ rej(e); } };
+  im.onerror = rej; im.src = u;
+});
 async function sendFile(f){
   if (!f || !thread) return;
-  if (f.size > 8e6) return tg.showAlert("Файл больше 8 МБ");
+  const isImg = /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name || "");
   let blob = f;
-  if (/^image\//.test(f.type) && f.type !== "image/gif"){
-    try{ const bm = await createImageBitmap(f), k = Math.min(1, 1400 / Math.max(bm.width, bm.height)), c = document.createElement("canvas"); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k); c.getContext("2d").drawImage(bm, 0, 0, c.width, c.height); blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.82)); }catch(e){ blob = f; }
-  }
-  const fd = new FormData(); fd.append("thread", thread); fd.append("file", blob, blob === f ? f.name : f.name.replace(/\.\w+$/, "") + ".jpg");
-  try{ const r = await fetch(API_URL + "/api/chat/upload", {method:"POST", headers:{"X-Init-Data":tg.initData || ""}, body:fd}).then(x => x.json()); if (r.error) tg.showAlert(r.error); }catch(e){ tg.showAlert("Нет связи с магазином"); }
+  if (isImg && f.type !== "image/gif"){ try{ blob = await toJpeg(f); }catch(e){ blob = f; } }
+  if (blob.size > 8e6) return tg.showAlert("Файл больше 8 МБ");
+  const nm = (f.name || "photo").replace(/\.\w+$/, "") + (blob === f ? (f.name || "").replace(/^.*(\.\w+)$/, "$1") : ".jpg");
+  const fd = new FormData(); fd.append("thread", thread); fd.append("file", blob, nm);
+  let r;
+  try{ const x = await fetch(API_URL + "/api/chat/upload", {method:"POST", headers:{"X-Init-Data":tg.initData || ""}, body:fd}); r = await x.json().catch(() => ({error: x.status === 404 ? "Сервер бота ещё не обновлён (нужен новый bot.py)" : "Ошибка сервера (" + x.status + ")"})); }
+  catch(e){ r = {error:"Нет связи с сервером. Проверьте интернет"}; }
+  if (r.error) tg.showAlert(r.error);
   pollChat();
 }
 let STAT = null, sq = "", sfo = false, FS = (() => { try{ return JSON.parse(localStorage.getItem("favsel") || "[]"); }catch(e){ return []; } })();
 function sellersListH(){
   const names = [...new Set(PRODUCTS.map(sellerOf).filter(Boolean).map(x => x.toLowerCase()))].filter(n => n.includes(sq.toLowerCase().replace("@", "")) && (!sfo || FS.includes(n)));
-  return names.length ? names.map(n => { const v = SLV[n]; return '<div class="card" data-sl="' + esc(n) + '"><div class="row"><b>@' + esc(n) + '</b><span class="hrt" data-sfav="' + esc(n) + '">' + (FS.includes(n) ? "♥" : "♡") + '</span></div><div class="sub" style="margin-top:4px">' + (v ? v.icon + " " + v.level + " · сделок: " + v.deals + " · " + (v.online ? "🟢 в сети" : "⚪ не в сети") : "Продавец") + '</div></div>'; }).join("") : '<div class="empty">Ничего не найдено</div>';
+  return names.length ? names.map(n => { const v = SLV[n]; return '<div class="card" data-sl="' + esc(n) + '"><div class="row"><b>@' + esc(n) + crown(n) + '</b><span class="hrt" data-sfav="' + esc(n) + '">' + (FS.includes(n) ? "♥" : "♡") + '</span></div><div class="sub" style="margin-top:4px">' + (v ? v.icon + " " + v.level + " · сделок: " + v.deals + " · " + (v.online ? "🟢 в сети" : "⚪ не в сети") : "Продавец") + '</div></div>'; }).join("") : '<div class="empty">Ничего не найдено</div>';
 }
 function vSellers(){
   return '<button class="back" data-go="catalog">‹ Каталог</button><h1>🏪 Продавцы</h1><div class="tools"><input class="inp" id="sq" placeholder="Поиск продавца" value="' + esc(sq) + '"></div><div class="chips"><button data-sfo="1" class="' + (sfo ? "on" : "") + '">♥ Избранные</button></div><div id="sl">' + sellersListH() + '</div>';
@@ -571,7 +584,7 @@ function cancelOrder(id){
   cancelId = null; render(); API_URL ? api("/api/cancel", {id, reason:cReason, comment:c}).catch(() => {}) : chat(OWNER, t);
 }
 const LEVELS = [[0,"🌱","Новичок"],[3,"🥉","Проверенный"],[10,"🥈","Надёжный"],[30,"🥇","Топ-продавец"],[100,"💎","Легенда"]];
-const lvH = n => { const v = SLV[(n || "").toLowerCase()]; return v ? '<span class="lv">' + v.icon + ' ' + v.level + '</span>' : ''; };
+const lvH = n => { const v = SLV[(n || "").toLowerCase()]; return crown(n) + (v ? '<span class="lv">' + v.icon + ' ' + v.level + '</span>' : ''); };
 const lvCard = n => {
   const v = SLV[(n || "").toLowerCase()]; if (!v) return "";
   const i = LEVELS.reduce((a, l, k) => v.deals >= l[0] ? k : a, 0), nx = LEVELS[i + 1];
@@ -748,7 +761,7 @@ function loadData(){
 function vProfMain(){
   const nm = user.first_name || "Гость";
   return '<h1>Профиль</h1><div class="card row" style="justify-content:flex-start;gap:14px"><div class="ava">' +
-    (user.photo_url ? '<img src="' + esc(user.photo_url) + '" alt="">' : esc(nm[0].toUpperCase())) + '</div><div><h2 style="margin:0">' + esc(nm) + '</h2><div class="sub">' +
+    (user.photo_url ? '<img src="' + esc(user.photo_url) + '" alt="">' : esc(nm[0].toUpperCase())) + '</div><div><h2 style="margin:0">' + esc(nm) + crown(user.username) + '</h2><div class="sub">' +
     (user.username ? '@' + esc(user.username) : 'Ник не указан') + (user.id ? ' · ID ' + user.id : '') + '</div></div></div>' +
     (user.id ? '' : '<div class="card"><div class="sub">Профиль не определён. Откройте магазин кнопкой в боте @asteryxbot, иначе админ-панель не появится.</div></div>') +
     '<div class="gap">' + (isAdmin ? '<button class="btn" data-go="admin">🛠 Админ-панель</button>' : '<button class="btn" data-w="' + SUPPORT + '" data-t="Здравствуйте! Хочу продавать свой товар в ASTERYX SHOP. Что для этого нужно?">Продать свой товар</button>') +
@@ -761,6 +774,7 @@ function bind(r){
   r.querySelectorAll("[data-srate]").forEach(b => b.onclick = () => sendSellerReview(b.dataset.srate));
   r.querySelectorAll("[data-ch]").forEach(b => b.onclick = () => openThread(b.dataset.ch));
   r.querySelectorAll("[data-ol]").forEach(b => b.onclick = e => { e.preventDefault(); tg.openLink(b.dataset.ol); });
+  r.querySelectorAll("[data-crown]").forEach(b => b.onclick = e => { e.stopPropagation(); tg.showAlert("👑 Создатель ASTERYX SHOP\n\nЭто официальный аккаунт владельца платформы."); });
   r.querySelectorAll("[data-sfo]").forEach(b => b.onclick = () => { sfo = !sfo; render(); });
   r.querySelectorAll("[data-sfav]").forEach(b => b.onclick = e => { e.stopPropagation(); const n = b.dataset.sfav; FS = FS.includes(n) ? FS.filter(x => x !== n) : [...FS, n]; try{ localStorage.setItem("favsel", JSON.stringify(FS)); }catch(_){} b.textContent = FS.includes(n) ? "♥" : "♡"; });
   r.querySelectorAll("[data-send]").forEach(b => b.onclick = sendMsg);
