@@ -178,7 +178,7 @@ const OWNER = "boxime";              // сюда приходят заказы
 const MANAGER = "asteryx_help";      // менеджер
 const ADMINS = ["boxime"];          // ники админов (без @, строчными)
 const ADMIN_IDS = [];               // числовые ID админов (виден в Профиле)
-const APP_VERSION = "8";
+const APP_VERSION = "5.0-crown";
 const REASONS = ["Случайно","Проверка","Передумал","Ошибся в товаре","Долго ждать","Другое"];
 const SUPPORT = "asteryx_support";   // помощник и заявки продавцов
 const CURRENCY = "₽";
@@ -761,7 +761,7 @@ function loadData(){
 function vProfMain(){
   const nm = user.first_name || "Гость";
   return '<h1>Профиль</h1><div class="card row" style="justify-content:flex-start;gap:14px"><div class="ava">' +
-    (user.photo_url ? '<img src="' + esc(user.photo_url) + '" alt="">' : esc(nm[0].toUpperCase())) + '</div><div><h2 style="margin:0">' + esc(nm) + crown(user.username) + '</h2><div class="sub">' +
+    (user.photo_url ? '<img src="' + esc(user.photo_url) + '" alt="">' : esc(nm[0].toUpperCase())) + '</div><div><h2 style="margin:0">' + esc(nm) + (crown(user.username) || (isAdmin ? CR : '')) + '</h2><div class="sub">' +
     (user.username ? '@' + esc(user.username) : 'Ник не указан') + (user.id ? ' · ID ' + user.id : '') + '</div></div></div>' +
     (user.id ? '' : '<div class="card"><div class="sub">Профиль не определён. Откройте магазин кнопкой в боте @asteryxbot, иначе админ-панель не появится.</div></div>') +
     '<div class="gap">' + (isAdmin ? '<button class="btn" data-go="admin">🛠 Админ-панель</button>' : '<button class="btn" data-w="' + SUPPORT + '" data-t="Здравствуйте! Хочу продавать свой товар в ASTERYX SHOP. Что для этого нужно?">Продать свой товар</button>') +
