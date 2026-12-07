@@ -694,10 +694,11 @@ function adminAct(k, id){
 function loadData(){
   const k = tokGet(), H = {Accept:"application/vnd.github.raw"}; if (k) H.Authorization = "Bearer " + k;
   const o = GH_REPO.split("/"), t = Date.now();
-  const get = (u, h) => fetch(u, {headers:h, cache:"no-store"}).then(r => { if (!r.ok) throw 0; return r.json(); });
-  return get("https://api.github.com/repos/" + GH_REPO + "/contents/data.json?t=" + t, H)
-    .catch(() => get("https://" + o[0] + ".github.io/" + o[1] + "/data.json?t=" + t))
-    .then(d => { dataState = "загружены"; applyData(d); render(); })
+  const get = (u, h) => { const c = new AbortController(), tm = setTimeout(() => c.abort(), 6000); return fetch(u, {headers:h, signal:c.signal, cache:"no-store"}).then(r => { clearTimeout(tm); if (!r.ok) throw 0; return r.json(); }); };
+  const pages = () => get("https://" + o[0] + ".github.io/" + o[1] + "/data.json?t=" + Math.floor(t / 60000));
+  const api2 = () => get("https://api.github.com/repos/" + GH_REPO + "/contents/data.json?t=" + t, H);
+  return (k ? api2().catch(pages) : pages().catch(api2))
+    .then(d => { dataState = "загружены"; try{ localStorage.setItem("dcache", JSON.stringify(d)); }catch(e){} applyData(d); render(); })
     .catch(() => { dataState = "не найдены"; });
 }
 function vProfMain(){
@@ -812,8 +813,9 @@ tg.MainButton.onClick(() => {
   tg.showConfirm ? tg.showConfirm(q, ok => { if (ok) send(); }) : send();
 });
 tg.BackButton.onClick(() => { if (view === "catalog"){ gm = null; cf = "all"; q = ""; render(); } else go(view === "admin" ? "profile" : view === "chat" ? "chats" : "catalog"); });
+try{ const dc = localStorage.getItem("dcache"); if (dc){ applyData(JSON.parse(dc)); dataState = "из кэша"; } }catch(e){}
 render(); anim(); heartbeat();
-loadData().then(syncApi).then(render);
+loadData(); syncApi().then(render);
 </script>
 <style>body{position:relative;z-index:0}#bgfx{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}#bgfx i{position:absolute;font-style:normal;opacity:.17;animation:bgf 14s ease-in-out infinite alternate}@keyframes bgf{from{transform:translateY(0) rotate(var(--r))}to{transform:translateY(-26px) rotate(calc(var(--r) + 14deg))}}@media(prefers-reduced-motion:reduce){#bgfx i{animation:none}}[data-theme=light] #bgfx i{opacity:.12}.chips button.on{background:#7c5cff!important;color:#fff!important}.spin{width:38px;height:38px;border:4px solid #ffffff33;border-top-color:#7c5cff;border-radius:50%;margin:0 auto;animation:spn .9s linear infinite}@keyframes spn{to{transform:rotate(360deg)}}</style>
 <script>(function(){try{var E=["🐸","⭐","✨","🧸","💎","🪙","🔮","🌙","💜","🎮","🐸","⭐"],d=document.createElement("div");d.id="bgfx";for(var i=0;i<22;i++){var e=document.createElement("i");e.textContent=E[i%E.length];e.style.cssText="left:"+((i*37)%94)+"%;top:"+((i*53)%92)+"%;font-size:"+(22+(i*7)%30)+"px;--r:"+((i*29)%50-25)+"deg;animation-delay:-"+((i%7)*2)+"s";d.appendChild(e)}document.body.appendChild(d)}catch(x){}})();</script>
