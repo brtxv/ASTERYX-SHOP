@@ -178,7 +178,7 @@ const OWNER = "boxime";              // сюда приходят заказы
 const MANAGER = "asteryx_help";      // менеджер
 const ADMINS = ["boxime"];          // ники админов (без @, строчными)
 const ADMIN_IDS = [];               // числовые ID админов (виден в Профиле)
-const APP_VERSION = "5.2-products";
+const APP_VERSION = "5.3-reports";
 const REASONS = ["Случайно","Проверка","Передумал","Ошибся в товаре","Долго ждать","Другое"];
 const SUPPORT = "asteryx_support";   // помощник и заявки продавцов
 const CURRENCY = "₽";
@@ -232,9 +232,10 @@ const fmt = n => n.toLocaleString("ru-RU") + " " + CURRENCY;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const user = (tg.initDataUnsafe && tg.initDataUnsafe.user) || {};
 const API_URL = "https://159-194-232-144.sslip.io";   /* адрес API бота, например https://api.mysite.ru (пока пусто: баланс и отзывы отключены) */
-let SRVP = [], MYP = [], PF = {};
+let SRVP = [], MYP = [], PF = {}, BANNED = "", RP = null;
+const RP_REASONS = [["scam","Мошенничество / не выдал товар"],["banned","Запрещённый товар"],["abuse","Оскорбления"],["other","Другое"]];
 let me = null, ptab = "me"; const SREV = []; let SORD = []; let ONLINE = 0, SLV = {}, peer = null, TOP = null, PM = "sber", WM = "card"; let WELCOMED = (() => { try{ return localStorage.getItem("welcomed") === "1"; }catch(e){ return false; } })();
-const api = (p, b) => fetch(API_URL + p, {method:b ? "POST" : "GET", headers:{"Content-Type":"application/json", "X-Init-Data":tg.initData || ""}, body:b ? JSON.stringify(b) : undefined}).then(r => r.json());
+const api = (p, b) => fetch(API_URL + p, {method:b ? "POST" : "GET", headers:{"Content-Type":"application/json", "X-Init-Data":tg.initData || ""}, body:b ? JSON.stringify(b) : undefined}).then(r => r.json()).then(x => { if (x && x.banned && !BANNED){ BANNED = x.error || "Аккаунт заблокирован"; render(); } return x; });
 async function syncApi(){
   if (!API_URL || !user.id || !WELCOMED) return;
   try{
@@ -550,7 +551,7 @@ function vProduct(){
     '<div class="sub" style="margin-top:10px">Продавец: <span class="lk" data-sl="' + esc(seller || "") + '">' + (seller ? '@' + esc(seller) : SHOP_NAME) + ' ›</span> ' + lvH(seller) + '</div>' +
     '<div class="gap" style="margin-top:12px">' + qtyBlock(p) +
     '<button class="btn alt" data-w="' + (seller || MANAGER) + '">Написать продавцу</button></div></div>' +
-    '<div class="card"><h2>Описание</h2><div style="font-size:14px;line-height:1.5;white-space:pre-line">' + esc(p.about || DEFAULT_ABOUT) + '</div></div>';
+    '<div class="card"><h2>Описание</h2><div style="font-size:14px;line-height:1.5;white-space:pre-line">' + esc(p.about || DEFAULT_ABOUT) + '</div></div><button class="btn alt" style="margin-bottom:10px" data-rep="product|' + p.id + '">🚩 Пожаловаться на товар</button>';
   if (bought(p.id)) h += '<div class="card"><h2>Оцените товар</h2><div class="score">' +
     [1,2,3,4,5].map(n => '<button data-s="' + n + '" class="' + (pick >= n ? "on" : "") + '">' + n + '</button>').join("") +
     '</div><textarea class="inp" id="rt" placeholder="Ваш отзыв (необязательно)" style="margin-bottom:8px"></textarea><button class="btn" data-rate="' + p.id + '">Отправить оценку</button></div>';
@@ -564,7 +565,7 @@ function vSeller(){
     '<div style="margin:4px 0">' + (cur ? lvH(cur) + ' <span class="sub">' + ((SLV[cur.toLowerCase()] || {}).online ? '🟢 в сети' : '⚪ не в сети') + '</span>' : '') + '</div><div class="sub">Товаров: ' + l.length + (a ? ' · оценка ★ ' + a.toFixed(1) + ' / 5 (' + rr.length + ')' : ' · оценок пока нет') + '</div></div></div>' +
     (a ? '<div class="card"><div class="row"><b>Средняя оценка</b><b>' + a.toFixed(1) + ' / 5</b></div>' + meter(a) + '</div>' : '') +
     lvCard(cur) + (info ? '<div class="card"><div style="font-size:14px;line-height:1.5;white-space:pre-line">' + esc(info) + '</div></div>' : '') +
-    '<button class="btn alt" style="margin-bottom:12px" data-w="' + (cur || MANAGER) + '">Написать продавцу</button><h2 style="margin:4px 2px 8px">Товары продавца</h2><div class="grid">' + l.map(cardH).join("") + '</div>' + sellerRevH(sv);
+    '<button class="btn alt" style="margin-bottom:12px" data-w="' + (cur || MANAGER) + '">Написать продавцу</button>' + (cur ? '<button class="btn alt" style="margin-bottom:12px" data-rep="seller|' + esc(cur) + '">🚩 Пожаловаться на продавца</button>' : '') + '<h2 style="margin:4px 2px 8px">Товары продавца</h2><div class="grid">' + l.map(cardH).join("") + '</div>' + sellerRevH(sv);
 }
 function vReviews(){
   const a = avg(REVIEWS);
@@ -579,7 +580,7 @@ function vOrders(){
     let h = '<div class="card' + (fin ? ' lp' : '') + '"' + (fin ? ' data-lp="' + x.id + '"' : '') + '><div class="row"><b>Заказ №' + x.id + '</b><span class="chip ' + st[0] + '">' + st[1] + '</span></div>' +
       '<div class="sub" style="margin:4px 0 8px">' + esc(x.date) + '</div>' +
       x.items.map(i => '<div class="row sub" style="color:var(--tx)"><span>' + esc(i.name) + ' × ' + i.qty + '</span><span>' + fmt(i.price * i.qty) + '</span></div>').join("") +
-      '<div class="row" style="margin-top:8px"><span>Итого</span><b class="price">' + fmt(x.sum) + '</b></div>';
+      '<div class="row" style="margin-top:8px"><span>Итого</span><b class="price">' + fmt(x.sum) + '</b></div>' + (x.seller ? '<button class="btn alt" style="margin-top:10px" data-rep="order|' + x.id + '">🚩 Пожаловаться</button>' : '');
     if (x.cancelled) h += '<div class="sub" style="margin-top:8px">Причина отмены: ' + esc(x.reason) + (x.comment ? ' — ' + esc(x.comment) : '') + '</div>';
     else if (!done && !rej && !["delivered","problem"].includes(x.status)) h += cancelId === x.id
       ? '<div style="margin-top:12px"><b style="font-size:14px">Причина отмены</b><div class="chips" style="flex-wrap:wrap;margin:8px 0">' + REASONS.map(r => '<button data-cr="' + r + '" class="' + (cReason === r ? "on" : "") + '">' + r + '</button>').join("") +
@@ -813,6 +814,12 @@ function vProfMain(){
     '<button class="btn alt" data-w="' + MANAGER + '">Написать менеджеру</button></div><div class="sub" style="text-align:center;margin-top:14px">Версия ' + APP_VERSION + ' · данные: ' + dataState + '</div>';
 }
 
+function vReport(){
+  return '<button class="back" data-rback="1">‹ Назад</button><h1>Жалоба</h1><div class="card"><div class="sub" style="margin-bottom:10px">' + esc(RP.label) + '</div>' +
+    '<div class="chips" style="flex-wrap:wrap;margin-bottom:10px">' + RP_REASONS.map(r => '<button data-rr="' + r[0] + '" class="' + (RP.reason === r[0] ? "on" : "") + '">' + r[1] + '</button>').join("") + '</div>' +
+    '<textarea class="inp" id="rtx" maxlength="400" placeholder="Что случилось? (необязательно)" style="margin-bottom:8px">' + esc(RP.text || "") + '</textarea><button class="btn" data-rsend="1">Отправить жалобу</button></div>' +
+    '<div class="sub" style="text-align:center">Жалобу увидит администратор. Ложные жалобы могут привести к блокировке.</div>';
+}
 function vAddProd(){
   const g = PF.game || GAMES[0].name;
   return '<button class="back" data-go="profile">‹ Профиль</button><h1>Добавить товар</h1><div class="card">' +
@@ -825,7 +832,7 @@ function vAddProd(){
     '<button class="btn" data-padd="1">Отправить на проверку</button></div>';
 }
 function vMyProd(){
-  const st = {pending:"⏳ На проверке", approved:"✅ В каталоге", hidden:"🙈 Скрыт", rejected:"❌ Отклонён"};
+  const st = {pending:"⏳ На проверке", approved:"✅ В каталоге", hidden:"🙈 Скрыт", frozen:"🚩 Скрыт модератором", rejected:"❌ Отклонён"};
   return '<button class="back" data-go="profile">‹ Профиль</button><h1>Мои товары</h1><div class="gap" style="margin-bottom:10px"><button class="btn" data-go="addprod">➕ Добавить товар</button></div>' +
     (MYP.length ? MYP.map(p => '<div class="card"><h2>' + esc(p.name) + '</h2><div class="sub">' + fmt(p.price) + ' · ' + (st[p.status] || esc(p.status)) + '</div>' +
       (p.status === "rejected" && p.reason ? '<div class="sub" style="margin-top:4px">' + esc(p.reason) + '</div>' : '') +
@@ -840,6 +847,21 @@ function loadFinance(){
 }
 function bind(r){
   r.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
+  r.querySelectorAll("[data-rep]").forEach(b => b.onclick = () => {
+    const [k, t] = b.dataset.rep.split("|");
+    RP = {kind:k, target:t, label:k === "product" ? "Товар: " + ((PRODUCTS.find(x => String(x.id) === t) || {}).name || t) : k === "seller" ? "Продавец: @" + t : "Заказ №" + t, reason:"scam", text:"", bv:view, bc:cur};
+    view = "report"; render(); window.scrollTo(0, 0);
+  });
+  r.querySelectorAll("[data-rr]").forEach(b => b.onclick = () => { RP.text = ($("rtx") || {}).value || ""; RP.reason = b.dataset.rr; render(); });
+  r.querySelectorAll("[data-rback]").forEach(b => b.onclick = () => { view = RP.bv; cur = RP.bc; render(); });
+  r.querySelectorAll("[data-rsend]").forEach(b => b.onclick = () => {
+    RP.text = $("rtx").value.trim(); b.disabled = true;
+    api("/api/report", {kind:RP.kind, target:RP.target, reason:RP.reason, text:RP.text}).then(x => {
+      b.disabled = false;
+      if (x.error) return tg.showAlert(x.error);
+      tg.showAlert("Жалоба отправлена. Администратор её проверит."); view = RP.bv; cur = RP.bc; RP = null; render();
+    }).catch(() => { b.disabled = false; tg.showAlert("Нет связи с магазином"); });
+  });
   r.querySelectorAll("[data-padd]").forEach(b => b.onclick = () => {
     PF = {name:$("pn").value.trim(), price:$("pp").value.trim(), game:$("pg").value, cat:$("pc").value.trim(), about:$("pd").value.trim()};
     if (!user.id) return tg.showAlert("Откройте магазин через бота");
@@ -915,12 +937,13 @@ function bind(r){
   });
 }
 function render(){
+  if (BANNED){ $("nav").style.display = "none"; $("app").innerHTML = '<div class="card" style="margin-top:30px;text-align:center"><h2>🚫 Аккаунт заблокирован</h2><div class="sub" style="margin:10px 0">' + esc(BANNED) + '</div><button class="btn" data-w="' + SUPPORT + '">Написать в поддержку</button></div>'; bind(document); return; }
   if (API_URL && !WELCOMED){ $("nav").style.display = "none"; $("app").innerHTML = vWelcome(); bind(document); tg.MainButton.hide(); tg.BackButton.hide(); return; }
   $("nav").style.display = "";
-  const v = {catalog:vCatalog, product:vProduct, seller:vSeller, reviews:vReviews, orders:vOrders, info:vInfo, profile:vProfile, admin:vAdmin, chats:vChats, chat:vChat, sellers:vSellers, sstats:vSStats, addprod:vAddProd, myprod:vMyProd}[view]();
+  const v = {catalog:vCatalog, product:vProduct, seller:vSeller, reviews:vReviews, orders:vOrders, info:vInfo, profile:vProfile, admin:vAdmin, chats:vChats, chat:vChat, sellers:vSellers, sstats:vSStats, addprod:vAddProd, myprod:vMyProd, report:vReport}[view]();
   $("app").innerHTML = v;
   const tabs = [["catalog","✨","Каталог"],["reviews","💬","Отзывы"],["orders","📦","Заказы"],["info","ℹ️","Инфо"],["chats","✉️","Чаты"],["profile","👤","Профиль"]];
-  const act = (view === "product" || view === "seller" || view === "sellers") ? "catalog" : (view === "admin" || view === "sstats" || view === "addprod" || view === "myprod") ? "profile" : view === "chat" ? "chats" : view;
+  const act = (view === "product" || view === "seller" || view === "sellers" || view === "report") ? "catalog" : (view === "admin" || view === "sstats" || view === "addprod" || view === "myprod") ? "profile" : view === "chat" ? "chats" : view;
   $("nav").innerHTML = tabs.map(t => '<button data-go="' + t[0] + '" class="' + (act === t[0] ? "on" : "") + '"><b>' + t[1] + '</b>' + t[2] + '</button>').join("");
   bind(document);
   if (view === "admin" && adTab === "finance" && !FIN && !FIN_LOADING && !FIN_ERROR) loadFinance();
