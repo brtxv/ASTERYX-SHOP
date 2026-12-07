@@ -178,7 +178,7 @@ const OWNER = "boxime";              // сюда приходят заказы
 const MANAGER = "asteryx_help";      // менеджер
 const ADMINS = ["boxime"];          // ники админов (без @, строчными)
 const ADMIN_IDS = [];               // числовые ID админов (виден в Профиле)
-const APP_VERSION = "5.1-finance";
+const APP_VERSION = "5.2-products";
 const REASONS = ["Случайно","Проверка","Передумал","Ошибся в товаре","Долго ждать","Другое"];
 const SUPPORT = "asteryx_support";   // помощник и заявки продавцов
 const CURRENCY = "₽";
@@ -232,6 +232,7 @@ const fmt = n => n.toLocaleString("ru-RU") + " " + CURRENCY;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const user = (tg.initDataUnsafe && tg.initDataUnsafe.user) || {};
 const API_URL = "https://159-194-232-144.sslip.io";   /* адрес API бота, например https://api.mysite.ru (пока пусто: баланс и отзывы отключены) */
+let SRVP = [], MYP = [], PF = {};
 let me = null, ptab = "me"; const SREV = []; let SORD = []; let ONLINE = 0, SLV = {}, peer = null, TOP = null, PM = "sber", WM = "card"; let WELCOMED = (() => { try{ return localStorage.getItem("welcomed") === "1"; }catch(e){ return false; } })();
 const api = (p, b) => fetch(API_URL + p, {method:b ? "POST" : "GET", headers:{"Content-Type":"application/json", "X-Init-Data":tg.initData || ""}, body:b ? JSON.stringify(b) : undefined}).then(r => r.json());
 async function syncApi(){
@@ -460,8 +461,12 @@ const secs = g => { const G = GAMES.find(x => x.name === g); return [...new Set(
 const secOpts = g => secs(g).map(x => '<option>' + esc(x) + '</option>').join("");
 const tokGet = () => { try{ return localStorage.getItem("ghtok") || ""; }catch(e){ return ""; } };
 const snap = () => ({products:PRODUCTS, reviews:REVIEWS.filter(r => !r.api), done:DONE_ORDERS, rejected:REJECTED_ORDERS, games:GAMES, banners:BANNERS});
+function mergeSrv(){ SRVP.forEach(p => { if (!PRODUCTS.some(x => x.id === p.id)) PRODUCTS.push(p); }); }
+function loadSrv(){ if (!API_URL) return Promise.resolve(); return api("/api/products").then(x => { if (!x.products) return; for (let i = PRODUCTS.length - 1; i >= 0; i--) if (PRODUCTS[i].srv) PRODUCTS.splice(i, 1); SRVP = x.products; mergeSrv(); if (view === "catalog") render(); }).catch(() => {}); }
+function loadMyP(){ return api("/api/my/products").then(x => { MYP = x.products || []; }).catch(() => {}); }
 function applyData(d){
   if (!d) return;
+  setTimeout(mergeSrv, 0);
   if (Array.isArray(d.products)) PRODUCTS.splice(0, PRODUCTS.length, ...d.products);
   if (Array.isArray(d.reviews)) REVIEWS.splice(0, REVIEWS.length, ...d.reviews);
   if (Array.isArray(d.done)) DONE_ORDERS.splice(0, DONE_ORDERS.length, ...d.done);
@@ -478,7 +483,7 @@ function change(id, d){
   tg.HapticFeedback && tg.HapticFeedback.selectionChanged();
   render();
 }
-function go(v, id){ view = v; cur = id || null; pick = 0; cancelId = null; render(); anim(); window.scrollTo(0, 0); if (v === "profile") syncApi().then(() => { if (view === "profile") render(); }); if (v === "chats") loadChats().then(() => { if (view === "chats") render(); }); }
+function go(v, id){ view = v; cur = id || null; pick = 0; cancelId = null; render(); anim(); window.scrollTo(0, 0); if (v === "profile") syncApi().then(() => { if (view === "profile") render(); }); if (v === "chats") loadChats().then(() => { if (view === "chats") render(); }); if (v === "myprod") loadMyP().then(() => { if (view === "myprod") render(); }); if (v === "catalog") loadSrv(); }
 
 function qtyBlock(p){
   const n = cart[p.id] || 0;
@@ -645,7 +650,7 @@ function vInfo(){
   return '<h1>Инфо</h1><div class="card"><h2>Как это работает</h2>' + ol(HOW) + '</div>' +
     '<div class="card"><h2>Частые вопросы</h2>' + FAQ.map(f => '<details><summary>' + esc(f[0]) + '</summary><div>' + esc(f[1]) + '</div></details>').join("") + '</div>' +
     '<div class="card"><h2>Правила площадки</h2>' + ol(RULES) + '</div><div class="card"><h2>Условия для продавцов</h2>' + ol(SELLER_TERMS) + '</div>' +
-    '<div class="gap">' + (isAdmin ? '<button class="btn" data-go="admin">🛠 Админ-панель</button>' : '<button class="btn" data-w="' + SUPPORT + '" data-t="Здравствуйте! Хочу продавать свой товар в ASTERYX SHOP. Что для этого нужно?">Продать свой товар</button><button class="btn alt" data-w="' + SUPPORT + '">Чат поддержки</button>') + '</div>';
+    '<div class="gap">' + (isAdmin ? '<button class="btn" data-go="admin">🛠 Админ-панель</button>' : '<button class="btn" data-go="addprod">➕ Добавить товар</button><button class="btn alt" data-go="myprod">🗂 Мои заявки и товары</button><button class="btn alt" data-w="' + SUPPORT + '">Чат поддержки</button>') + '</div>';
 }
 let adTab = "stat", editId = null, FIN = null, FIN_LOADING = false, FIN_ERROR = false;
 function vAdmin(){
@@ -803,11 +808,30 @@ function vProfMain(){
     (user.photo_url ? '<img src="' + esc(user.photo_url) + '" alt="">' : esc(nm[0].toUpperCase())) + '</div><div><h2 style="margin:0">' + esc(nm) + (crown(user.username) || (isAdmin ? CR : '')) + '</h2><div class="sub">' +
     (user.username ? '@' + esc(user.username) : 'Ник не указан') + (user.id ? ' · ID ' + user.id : '') + '</div></div></div>' +
     (user.id ? '' : '<div class="card"><div class="sub">Профиль не определён. Откройте магазин кнопкой в боте @asteryxbot, иначе админ-панель не появится.</div></div>') +
-    '<div class="gap">' + (isAdmin ? '<button class="btn" data-go="admin">🛠 Админ-панель</button>' : '<button class="btn" data-w="' + SUPPORT + '" data-t="Здравствуйте! Хочу продавать свой товар в ASTERYX SHOP. Что для этого нужно?">Продать свой товар</button>') +
+    '<div class="gap">' + (isAdmin ? '<button class="btn" data-go="admin">🛠 Админ-панель</button>' : '<button class="btn" data-go="addprod">➕ Добавить товар</button><button class="btn alt" data-go="myprod">🗂 Мои заявки и товары</button>') +
     (SORD.length || (me && me.earned) ? '<button class="btn alt" data-go="sstats">📊 Статистика и выплаты</button>' : '') + '<button class="btn alt" data-w="' + SUPPORT + '">Чат поддержки</button>' +
     '<button class="btn alt" data-w="' + MANAGER + '">Написать менеджеру</button></div><div class="sub" style="text-align:center;margin-top:14px">Версия ' + APP_VERSION + ' · данные: ' + dataState + '</div>';
 }
 
+function vAddProd(){
+  const g = PF.game || GAMES[0].name;
+  return '<button class="back" data-go="profile">‹ Профиль</button><h1>Добавить товар</h1><div class="card">' +
+    '<div class="sub" style="margin-bottom:10px">Товар проверит администратор, после одобрения он появится в каталоге. Выдачу покупателю вы делаете сами через чат заказа. Комиссия площадки при выводе заработка — 10%.</div>' +
+    '<input class="inp" id="pn" maxlength="80" placeholder="Название товара" value="' + esc(PF.name || "") + '" style="margin-bottom:8px">' +
+    '<input class="inp" id="pp" inputmode="numeric" placeholder="Цена, ₽ (от 10)" value="' + esc(PF.price || "") + '" style="margin-bottom:8px">' +
+    '<select class="inp" id="pg" style="margin-bottom:8px">' + GAMES.map(x => '<option' + (x.name === g ? ' selected' : '') + '>' + esc(x.name) + '</option>').join("") + '</select>' +
+    '<input class="inp" id="pc" maxlength="40" placeholder="Раздел, например: Услуги" value="' + esc(PF.cat || "") + '" style="margin-bottom:8px">' +
+    '<textarea class="inp" id="pd" maxlength="700" placeholder="Описание: что получит покупатель и как вы его выдадите" style="margin-bottom:8px;min-height:110px">' + esc(PF.about || "") + '</textarea>' +
+    '<button class="btn" data-padd="1">Отправить на проверку</button></div>';
+}
+function vMyProd(){
+  const st = {pending:"⏳ На проверке", approved:"✅ В каталоге", hidden:"🙈 Скрыт", rejected:"❌ Отклонён"};
+  return '<button class="back" data-go="profile">‹ Профиль</button><h1>Мои товары</h1><div class="gap" style="margin-bottom:10px"><button class="btn" data-go="addprod">➕ Добавить товар</button></div>' +
+    (MYP.length ? MYP.map(p => '<div class="card"><h2>' + esc(p.name) + '</h2><div class="sub">' + fmt(p.price) + ' · ' + (st[p.status] || esc(p.status)) + '</div>' +
+      (p.status === "rejected" && p.reason ? '<div class="sub" style="margin-top:4px">' + esc(p.reason) + '</div>' : '') +
+      '<div class="gap" style="margin-top:8px">' + ((p.status === "approved" || p.status === "hidden") ? '<button class="btn alt" data-ptog="' + p.rid + '">' + (p.status === "approved" ? "Скрыть" : "Показать") + '</button>' : '') +
+      '<button class="btn alt" data-pdel="' + p.rid + '">Удалить</button></div></div>').join("") : '<div class="card"><div class="sub">У вас пока нет товаров. Нажмите «Добавить товар».</div></div>');
+}
 function loadFinance(){
   if (FIN_LOADING || !API_URL) return;
   FIN_LOADING = true; FIN_ERROR = false;
@@ -816,6 +840,19 @@ function loadFinance(){
 }
 function bind(r){
   r.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
+  r.querySelectorAll("[data-padd]").forEach(b => b.onclick = () => {
+    PF = {name:$("pn").value.trim(), price:$("pp").value.trim(), game:$("pg").value, cat:$("pc").value.trim(), about:$("pd").value.trim()};
+    if (!user.id) return tg.showAlert("Откройте магазин через бота");
+    b.disabled = true;
+    api("/api/seller/product", {name:PF.name, price:+PF.price, game:PF.game, cat:PF.cat, about:PF.about}).then(x => {
+      b.disabled = false;
+      if (x.error) return tg.showAlert(x.error);
+      PF = {}; tg.showAlert(x.status === "approved" ? "Товар добавлен в каталог." : "Товар отправлен на проверку. Когда администратор его одобрит, вы получите уведомление."); go("myprod"); loadSrv();
+    }).catch(() => { b.disabled = false; tg.showAlert("Нет связи с магазином"); });
+  });
+  const pAfter = x => { if (x.error) return tg.showAlert(x.error); return loadMyP().then(() => { render(); loadSrv(); }); };
+  r.querySelectorAll("[data-ptog]").forEach(b => b.onclick = () => api("/api/seller/product/toggle", {id:+b.dataset.ptog}).then(pAfter).catch(() => tg.showAlert("Нет связи с магазином")));
+  r.querySelectorAll("[data-pdel]").forEach(b => b.onclick = () => { const run = () => api("/api/seller/product/delete", {id:+b.dataset.pdel}).then(pAfter).catch(() => tg.showAlert("Нет связи с магазином")); tg.showConfirm ? tg.showConfirm("Удалить товар?", ok => { if (ok) run(); }) : run(); });
   r.querySelectorAll("[data-srate]").forEach(b => b.onclick = () => sendSellerReview(b.dataset.srate));
   r.querySelectorAll("[data-ch]").forEach(b => b.onclick = () => openThread(b.dataset.ch));
   r.querySelectorAll("[data-ol]").forEach(b => b.onclick = e => { e.preventDefault(); tg.openLink(b.dataset.ol); });
@@ -880,10 +917,10 @@ function bind(r){
 function render(){
   if (API_URL && !WELCOMED){ $("nav").style.display = "none"; $("app").innerHTML = vWelcome(); bind(document); tg.MainButton.hide(); tg.BackButton.hide(); return; }
   $("nav").style.display = "";
-  const v = {catalog:vCatalog, product:vProduct, seller:vSeller, reviews:vReviews, orders:vOrders, info:vInfo, profile:vProfile, admin:vAdmin, chats:vChats, chat:vChat, sellers:vSellers, sstats:vSStats}[view]();
+  const v = {catalog:vCatalog, product:vProduct, seller:vSeller, reviews:vReviews, orders:vOrders, info:vInfo, profile:vProfile, admin:vAdmin, chats:vChats, chat:vChat, sellers:vSellers, sstats:vSStats, addprod:vAddProd, myprod:vMyProd}[view]();
   $("app").innerHTML = v;
   const tabs = [["catalog","✨","Каталог"],["reviews","💬","Отзывы"],["orders","📦","Заказы"],["info","ℹ️","Инфо"],["chats","✉️","Чаты"],["profile","👤","Профиль"]];
-  const act = (view === "product" || view === "seller" || view === "sellers") ? "catalog" : (view === "admin" || view === "sstats") ? "profile" : view === "chat" ? "chats" : view;
+  const act = (view === "product" || view === "seller" || view === "sellers") ? "catalog" : (view === "admin" || view === "sstats" || view === "addprod" || view === "myprod") ? "profile" : view === "chat" ? "chats" : view;
   $("nav").innerHTML = tabs.map(t => '<button data-go="' + t[0] + '" class="' + (act === t[0] ? "on" : "") + '"><b>' + t[1] + '</b>' + t[2] + '</button>').join("");
   bind(document);
   if (view === "admin" && adTab === "finance" && !FIN && !FIN_LOADING && !FIN_ERROR) loadFinance();
@@ -926,7 +963,7 @@ tg.BackButton.onClick(() => { if (view === "catalog"){ gm = null; cf = "all"; q 
 try{ const dc = localStorage.getItem("dcache"); if (dc){ applyData(JSON.parse(dc)); dataState = "из кэша"; } }catch(e){}
 const _go0 = go; go = function(v, id){ _go0(v, id); if (v === "sstats") api("/api/seller/stats").then(r => { STAT = r; if (view === "sstats") render(); }).catch(() => {}); };
 render(); anim(); heartbeat();
-loadData(); syncApi().then(render);
+loadData(); loadSrv(); syncApi().then(render);
 </script>
 <style>body{position:relative;z-index:0}#bgfx{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}#bgfx i{position:absolute;font-style:normal;opacity:.17;animation:bgf 14s ease-in-out infinite alternate}@keyframes bgf{from{transform:translateY(0) rotate(var(--r))}to{transform:translateY(-26px) rotate(calc(var(--r) + 14deg))}}@media(prefers-reduced-motion:reduce){#bgfx i{animation:none}}[data-theme=light] #bgfx i{opacity:.12}.chips button.on{background:#7c5cff!important;color:#fff!important}.spin{width:38px;height:38px;border:4px solid #ffffff33;border-top-color:#7c5cff;border-radius:50%;margin:0 auto;animation:spn .9s linear infinite}@keyframes spn{to{transform:rotate(360deg)}}</style>
 <script>(function(){try{var E=["🐸","⭐","✨","🧸","💎","🪙","🔮","🌙","💜","🎮","🐸","⭐"],d=document.createElement("div");d.id="bgfx";for(var i=0;i<22;i++){var e=document.createElement("i");e.textContent=E[i%E.length];e.style.cssText="left:"+((i*37)%94)+"%;top:"+((i*53)%92)+"%;font-size:"+(22+(i*7)%30)+"px;--r:"+((i*29)%50-25)+"deg;animation-delay:-"+((i%7)*2)+"s";d.appendChild(e)}document.body.appendChild(d)}catch(x){}})();</script>
