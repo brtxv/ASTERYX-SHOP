@@ -235,7 +235,7 @@ const API_URL = "https://159-194-232-144.sslip.io";   /* адрес API бота
 let SRVP = [], MYP = [], PF = {}, BANNED = "", RP = null;
 const RP_REASONS = [["scam","Мошенничество / не выдал товар"],["banned","Запрещённый товар"],["abuse","Оскорбления"],["other","Другое"]];
 let me = null, ptab = "me"; const SREV = []; let SORD = []; let ONLINE = 0, SLV = {}, peer = null, TOP = null, PM = "sber", WM = "card"; let WELCOMED = (() => { try{ return localStorage.getItem("welcomed") === "1"; }catch(e){ return false; } })();
-const api = (p, b) => fetch(API_URL + p, {method:b ? "POST" : "GET", headers:{"Content-Type":"application/json", "X-Init-Data":tg.initData || ""}, body:b ? JSON.stringify(b) : undefined}).then(r => r.json()).then(x => { if (x && x.banned && !BANNED){ BANNED = x.error || "Аккаунт заблокирован"; render(); } return x; });
+const api = (p, b) => fetch(API_URL + p, {method:b ? "POST" : "GET", headers:{"Content-Type":"application/json", "X-Init-Data":tg.initData || ""}, body:b ? JSON.stringify(b) : undefined}).then(r => r.json()).then(x => { if (x && x.banned && !BANNED){ BANNED = x.error || "Аккаунт заблокирован"; render(); } if (x && !x.error && b && /^\/api\/(seller_)?review$/.test(p)){ try{ localStorage.setItem("ach_rev", "1"); }catch(e){} setTimeout(checkAch, 400); } return x; });
 async function syncApi(){
   if (!API_URL || !user.id || !WELCOMED) return;
   try{
@@ -257,6 +257,7 @@ async function syncApi(){
     for (let i = REVIEWS.length - 1; i >= 0; i--) if (REVIEWS[i].api) REVIEWS.splice(i, 1);
     (rv.reviews || []).forEach(r => REVIEWS.push({...r, api:1}));
     SREV.splice(0, SREV.length, ...(sr.reviews || []));
+    checkAch();
   }catch(e){}
 }
 const sellerOrder = s => load().find(o => !o.cancelled && DONE_ORDERS.includes(o.id) && o.items.some(i => { const p = PRODUCTS.find(x => x.id === i.id); return p && (sellerOf(p) || "").toLowerCase() === s.toLowerCase(); }));
@@ -325,7 +326,7 @@ async function doLogin(){
   try{ const r = await api("/api/me"); if (r.error) return bad(r.error); me = r; }catch(e){ return bad("Нет связи с магазином"); }
   try{ localStorage.setItem("welcomed", "1"); }catch(e){}
   WELCOMED = true; tg.HapticFeedback && tg.HapticFeedback.notificationOccurred("success");
-  await syncApi(); go("catalog");
+  await syncApi(); go("catalog"); visitsRec(); showSplash();
 }
 function anim(){ const a = $("app"); a.classList.remove("in"); void a.offsetWidth; a.classList.add("in"); clearTimeout(anim.t); anim.t = setTimeout(() => a.classList.remove("in"), 900); }
 
@@ -340,7 +341,9 @@ function vProfile(){
     return back + '<h1>Мои товары</h1><div class="stat"><div><b>' + m.length + '</b><span>Товаров</span></div><div><b>' + sold.length + '</b><span>Продано</span></div><div><b>' + SORD.filter(x => ["new","processing","delivered"].includes(x.status)).length + '</b><span>Активных заказов</span></div><div><b>' + fmt(sold.reduce((a, x) => a + x.total, 0)) + '</b><span>Выручка</span></div></div>' +
       (m.length ? '<div class="grid">' + m.map(cardH).join("") + '</div>' : '<div class="empty">У вас пока нет товаров. Чтобы начать продавать, напишите в поддержку.</div><button class="btn" data-w="' + SUPPORT + '" data-t="Здравствуйте! Хочу продавать свой товар в ASTERYX SHOP.">Стать продавцом</button>');
   }
+  if (ptab === "ach") return back + achH();
   if (ptab === "set") return back + '<h1>Настройки</h1><div class="card row"><span>Тема оформления</span><button class="ib" data-th="1">' + (theme === "light" ? "🌙 Тёмная" : "☀️ Светлая") + '</button></div>' +
+    '<div class="card row"><span>❄️ Зимнее оформление</span><button class="ib" data-wtr="1">' + (WINTER ? "Выключить" : "Включить") + '</button></div>' +
     '<div class="card"><div class="sub">Аккаунт</div><b>' + esc(nm) + '</b><div class="sub">' + (user.username ? '@' + esc(user.username) : 'Ник не указан') + (user.id ? ' · ID ' + user.id : '') + '</div>' +
     (me ? '<div class="sub" style="margin-top:6px">В магазине с ' + new Date(me.created * 1000).toLocaleDateString("ru-RU") + '</div>' : '') + '</div>' +
     '<div class="gap"><button class="btn alt" data-w="' + SUPPORT + '">Чат поддержки</button><button class="btn alt" data-w="' + MANAGER + '">Написать менеджеру</button></div>' +
@@ -353,6 +356,7 @@ function vProfile(){
     mn('data-pt="prod"', "🛍", "Мои товары", "Товары, продажи и выручка", myProducts().length || "") +
     (SORD.length ? mn('data-of="all"', "💼", "Заказы покупателей", "Заказы на ваши товары", SORD.length) : "") +
     mn('data-th="1"', "🎨", "Оформление", theme === "light" ? "Сейчас светлая тема" : "Сейчас тёмная тема") +
+    mn('data-pt="ach"', "🏆", "Достижения", achDone().length + " из " + ACH.length + " получено", achDone().length || "") +
     mn('data-pt="set"', "⚙️", "Настройки", "Аккаунт и помощь") +
     mn('data-w="' + SUPPORT + '"', "🛟", "Поддержка", "Написать в чат поддержки") +
     (isAdmin ? mn('data-go="admin"', "🛠", "Админ-панель", "Управление магазином") : mn('data-w="' + SUPPORT + '" data-t="Здравствуйте! Хочу продавать свой товар в ASTERYX SHOP. Что для этого нужно?"', "💎", "Продать свой товар", "Стать продавцом"));
@@ -606,6 +610,94 @@ function cancelOrder(id){
   const t = "Отмена заказа №" + id + "\nПричина: " + cReason + (c ? "\nКомментарий: " + c : "") + (user.username ? "\nМой ник: @" + user.username : "");
   cancelId = null; render(); API_URL ? api("/api/cancel", {id, reason:cReason, comment:c}).catch(() => {}) : chat(OWNER, t);
 }
+/* ===== приветствие, зима, эффекты, достижения ===== */
+const today = () => new Date().toISOString().slice(0, 10);
+const gDay = () => { const t = new Date().getHours(); return t < 5 ? "Доброй ночи" : t < 12 ? "Доброе утро" : t < 18 ? "Добрый день" : "Добрый вечер"; };
+let WINTER = (() => { try{ const f = localStorage.getItem("fx"); if (f) return f === "1"; }catch(e){} const d = new Date(), m = d.getMonth(); return m === 11 || (m === 0 && d.getDate() <= 15); })();
+function hap(t){ try{ if (tg.HapticFeedback) t ? tg.HapticFeedback.notificationOccurred(t) : tg.HapticFeedback.selectionChanged(); }catch(e){} }
+function showSplash(){
+  try{
+    if (!user.id || $("splash")) return;
+    const s = document.createElement("div"); s.id = "splash";
+    s.innerHTML = '<div class="lg">✨</div><div class="hi">Здравствуйте,</div><div class="nm">' + esc(user.first_name || "друг") + '</div><div class="sb">' + gDay() + ' · ' + esc(SHOP_NAME) + '</div>';
+    const off = () => { s.classList.add("out"); setTimeout(() => s.remove(), 650); };
+    s.onclick = off; document.body.appendChild(s); hap(); setTimeout(off, 2300);
+  }catch(e){}
+}
+function applyWinter(){
+  try{
+    document.body.classList.toggle("wtr", WINTER);
+    let s = $("snow"), g = $("garland");
+    if (!WINTER){ if (s) s.remove(); if (g) g.remove(); return; }
+    if (!s){
+      s = document.createElement("div"); s.id = "snow";
+      for (let i = 0; i < 26; i++){ const f = document.createElement("i"), z = 3 + (i * 7) % 5; f.style.cssText = "left:" + ((i * 41) % 100) + "%;width:" + z + "px;height:" + z + "px;--dx:" + ((i % 2 ? 1 : -1) * (14 + (i * 5) % 26)) + "px;animation-duration:" + (9 + (i * 3) % 9) + "s;animation-delay:-" + ((i * 2) % 11) + "s"; s.appendChild(f); }
+      document.body.appendChild(s);
+    }
+    if (!g){
+      g = document.createElement("div"); g.id = "garland";
+      const C = ["#ff4d6d", "#ffd166", "#06d6a0", "#4cc9f0", "#b388ff"];
+      for (let i = 0; i < 13; i++){ const b = document.createElement("i"); b.style.cssText = "--c:" + C[i % 5] + ";animation-delay:-" + ((i % 5) * .3) + "s"; g.appendChild(b); }
+      document.body.appendChild(g);
+    }
+  }catch(e){}
+}
+function toggleWinter(){ WINTER = !WINTER; try{ localStorage.setItem("fx", WINTER ? "1" : "0"); }catch(e){} applyWinter(); hap(); render(); }
+function confetti(){
+  try{
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+    const c = document.createElement("canvas"); c.id = "cf"; c.width = innerWidth; c.height = innerHeight; document.body.appendChild(c);
+    const x = c.getContext("2d"), C = ["#7c5cff", "#29d3ff", "#ffd166", "#ff4d6d", "#06d6a0", "#ffffff"], P = [];
+    for (let i = 0; i < 110; i++) P.push({x:c.width / 2, y:c.height * .35, vx:(Math.random() - .5) * 14, vy:-Math.random() * 13 - 3, s:5 + Math.random() * 6, r:Math.random() * 6, vr:(Math.random() - .5) * .4, c:C[i % C.length]});
+    const t0 = performance.now();
+    (function f(t){
+      const dt = t - t0; x.clearRect(0, 0, c.width, c.height);
+      P.forEach(p => { p.vy += .35; p.x += p.vx; p.y += p.vy; p.vx *= .99; p.r += p.vr; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.globalAlpha = Math.max(0, 1 - dt / 2600); x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); });
+      dt < 2600 ? requestAnimationFrame(f) : c.remove();
+    })(t0);
+  }catch(e){}
+}
+function toast(t){ try{ let e = $("toast"); if (!e){ e = document.createElement("div"); e.id = "toast"; document.body.appendChild(e); } e.textContent = t; void e.offsetWidth; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 3200); }catch(x){} }
+const skelH = () => '<div class="sk" style="height:34px;width:55%;margin-bottom:14px"></div><div class="sk" style="height:46px;margin-bottom:12px"></div><div class="grid">' + [1, 2, 3, 4].map(() => '<div class="sk"></div>').join("") + '</div>';
+const myNick = () => (user.username || "").toLowerCase();
+const myDeals = () => (SLV[myNick()] || {}).deals || 0;
+function visitsRec(){
+  try{
+    const v = load("visits"), t = today();
+    if (v[v.length - 1] !== t){
+      if (v.length && (Date.parse(t) - Date.parse(v[v.length - 1])) / 864e5 >= 7) localStorage.setItem("ach_back", "1");
+      v.push(t); save(v.slice(-40), "visits");
+    }
+    if (new Date().getHours() < 5) localStorage.setItem("ach_owl", "1");
+  }catch(e){}
+}
+const streak = () => { const v = load("visits"); let n = 0, d = Date.parse(today()); for (let i = v.length - 1; i >= 0; i--){ if (Date.parse(v[i]) === d){ n++; d -= 864e5; } else break; } return n; };
+const flag = k => { try{ return localStorage.getItem(k) === "1"; }catch(e){ return false; } };
+const ACH = [
+  ["buy1", "🛒", "Первая покупка", "Завершите первую сделку", () => load().some(x => ostat(x) === "done")],
+  ["buy10", "🔟", "10 сделок", "Завершите 10 сделок", () => load().filter(x => ostat(x) === "done").length + myDeals() >= 10],
+  ["rev", "⭐", "Критик", "Оставьте отзыв", () => flag("ach_rev")],
+  ["sell", "💼", "Продавец", "Завершите первую продажу", () => myDeals() >= 1],
+  ["top", "👑", "Топ-продавец", "30 завершённых продаж", () => myDeals() >= 30],
+  ["str3", "🔥", "3 дня подряд", "Заходите три дня подряд", () => streak() >= 3],
+  ["back", "🤝", "Вернулся через неделю", "Вернитесь после недели перерыва", () => flag("ach_back")],
+  ["owl", "🦉", "Ночная сова", "Загляните ночью", () => flag("ach_owl")],
+];
+const achDone = () => ACH.filter(a => { try{ return a[4](); }catch(e){ return false; } }).map(a => a[0]);
+function checkAch(){
+  try{
+    const have = achDone(), seen = load("ach_seen"), nw = have.filter(k => !seen.includes(k));
+    if (!nw.length) return;
+    save(have, "ach_seen");
+    if (seen.length){ const a = ACH.find(x => x[0] === nw[0]); toast("🏆 Достижение: " + a[2]); confetti(); hap("success"); }
+  }catch(e){}
+}
+function achH(){
+  const have = achDone();
+  return '<h1>Достижения</h1><div class="card"><div class="row"><b>' + have.length + ' из ' + ACH.length + '</b><span class="sub">получено</span></div><div class="lvbar"><i style="width:' + Math.round(have.length / ACH.length * 100) + '%"></i></div></div><div class="ach">' +
+    ACH.map(a => '<div class="card ' + (have.includes(a[0]) ? "on" : "off") + '"><div style="font-size:32px">' + a[1] + '</div><b style="display:block;font-size:14px;margin-top:4px">' + a[2] + '</b><span class="sub" style="font-size:12px">' + a[3] + '</span></div>').join("") + '</div>';
+}
+document.addEventListener("click", e => { try{ if (e.target.closest && e.target.closest(".btn,.item,.mn,.chips button,#nav button,.ib,.back,[data-sl],[data-ch]")) hap(); }catch(x){} }, true);
 const LEVELS = [[0,"🌱","Новичок"],[3,"🥉","Проверенный"],[10,"🥈","Надёжный"],[30,"🥇","Топ-продавец"],[100,"💎","Легенда"]];
 const lvH = n => { const v = SLV[(n || "").toLowerCase()]; return crown(n) + (v ? '<span class="lv">' + v.icon + ' ' + v.level + '</span>' : ''); };
 const lvCard = n => {
@@ -636,7 +728,7 @@ function sellerOrdersH(){
   }).join("") + '<div style="height:8px"></div>';
 }
 function dealAct(path, id, q){
-  const run = () => api(path, {id}).then(r => { if (r.error) return tg.showAlert(r.error); return syncApi().then(render); }).catch(() => tg.showAlert("Нет связи с магазином"));
+  const run = () => api(path, {id}).then(r => { if (r.error) return tg.showAlert(r.error); return syncApi().then(render).then(() => { if (path === "/api/confirm"){ confetti(); hap("success"); toast("🎉 Сделка завершена!"); } }); }).catch(() => tg.showAlert("Нет связи с магазином"));
   tg.showConfirm ? tg.showConfirm(q, ok => { if (ok) run(); }) : run();
 }
 const sellerTake = id => dealAct("/api/seller/take", id, "Взять заказ №" + id + " в работу?");
@@ -801,7 +893,7 @@ function loadData(){
   const api2 = () => get("https://api.github.com/repos/" + GH_REPO + "/contents/data.json?t=" + t, H);
   return (k ? api2().catch(pages) : pages().catch(api2))
     .then(d => { dataState = "загружены"; try{ localStorage.setItem("dcache", JSON.stringify(d)); }catch(e){} applyData(d); render(); })
-    .catch(() => { dataState = "не найдены"; });
+    .catch(() => { dataState = "не найдены"; render(); });
 }
 function vProfMain(){
   const nm = user.first_name || "Гость";
@@ -919,6 +1011,7 @@ function bind(r){
   r.querySelectorAll("[data-gm]").forEach(b => b.onclick = () => { gm = b.dataset.gm; cf = "all"; q = ""; favOnly = false; render(); scrollTo(0, 0); });
   r.querySelectorAll("[data-bu]").forEach(b => b.onclick = () => { const u = (BANNERS[+b.dataset.bu] || {}).url; if (!u) return; /^https:\/\/t\.me\//.test(u) ? tg.openTelegramLink(u) : (tg.openLink ? tg.openLink(u) : window.open(u)); });
   r.querySelectorAll("[data-at]").forEach(b => b.onclick = () => { adTab = b.dataset.at; editId = null; FIN = null; STATS = null; render(); if (adTab === "finance") loadFinance(); scrollTo(0, 0); });
+  r.querySelectorAll("[data-wtr]").forEach(b => b.onclick = toggleWinter);
   r.querySelectorAll("[data-strefresh]").forEach(b => b.onclick = () => { STATS = null; render(); });
   r.querySelectorAll("[data-finrefresh]").forEach(b => b.onclick = () => { FIN = null; FIN_ERROR = false; loadFinance(); render(); });
   r.querySelectorAll("[data-gmback]").forEach(b => b.onclick = () => { gm = null; cf = "all"; q = ""; favOnly = false; render(); });
@@ -966,6 +1059,7 @@ function render(){
   if (BANNED){ $("nav").style.display = "none"; $("app").innerHTML = '<div class="card" style="margin-top:30px;text-align:center"><h2>🚫 Аккаунт заблокирован</h2><div class="sub" style="margin:10px 0">' + esc(BANNED) + '</div><button class="btn" data-w="' + SUPPORT + '">Написать в поддержку</button></div>'; bind(document); return; }
   if (API_URL && !WELCOMED){ $("nav").style.display = "none"; $("app").innerHTML = vWelcome(); bind(document); tg.MainButton.hide(); tg.BackButton.hide(); return; }
   $("nav").style.display = "";
+  if (view === "catalog" && dataState === "загрузка" && !PRODUCTS.length){ $("app").innerHTML = skelH(); return; }
   const v = {catalog:vCatalog, product:vProduct, seller:vSeller, reviews:vReviews, orders:vOrders, info:vInfo, profile:vProfile, admin:vAdmin, chats:vChats, chat:vChat, sellers:vSellers, sstats:vSStats, addprod:vAddProd, myprod:vMyProd, report:vReport}[view]();
   $("app").innerHTML = v;
   const tabs = [["catalog","✨","Каталог"],["reviews","💬","Отзывы"],["orders","📦","Заказы"],["info","ℹ️","Инфо"],["chats","✉️","Чаты"],["profile","👤","Профиль"]];
@@ -996,7 +1090,7 @@ function send(){
   const sum = total();
   const text = "Здравствуйте! Заказ №" + id + ":\n" + items.map(i => "• " + i.name + " × " + i.qty + " = " + fmt(i.price * i.qty)).join("\n") +
     "\nИтого: " + fmt(sum) + (promo ? "\nПромокод: " + promo : "") + (user.username ? "\nМой ник: @" + user.username : "");
-  if (API_URL){ api("/api/order", {items:items.map(i => ({id:i.id, qty:i.qty})), promo}).then(r => { if (r.error) return tg.showAlert(r.error); const o = load(); o.push({id:r.id, date:new Date().toLocaleString("ru-RU"), items, sum:r.total}); save(o); Object.keys(cart).forEach(k => delete cart[k]); go("orders"); syncApi().then(render); }).catch(() => tg.showAlert("Нет связи с магазином. Попробуйте позже.")); return; }
+  if (API_URL){ api("/api/order", {items:items.map(i => ({id:i.id, qty:i.qty})), promo}).then(r => { if (r.error) return tg.showAlert(r.error); const o = load(); o.push({id:r.id, date:new Date().toLocaleString("ru-RU"), items, sum:r.total}); save(o); Object.keys(cart).forEach(k => delete cart[k]); go("orders"); confetti(); hap("success"); syncApi().then(render); }).catch(() => tg.showAlert("Нет связи с магазином. Попробуйте позже.")); return; }
   const o = load(); o.push({id, date:new Date().toLocaleString("ru-RU"), items, sum}); save(o);
   Object.keys(cart).forEach(k => delete cart[k]);
   chat(OWNER, text);
@@ -1011,10 +1105,34 @@ tg.MainButton.onClick(() => {
 tg.BackButton.onClick(() => { if (view === "catalog"){ gm = null; cf = "all"; q = ""; render(); } else go(view === "admin" || view === "sstats" ? "profile" : view === "chat" ? "chats" : "catalog"); });
 try{ const dc = localStorage.getItem("dcache"); if (dc){ applyData(JSON.parse(dc)); dataState = "из кэша"; } }catch(e){}
 const _go0 = go; go = function(v, id){ _go0(v, id); if (v === "sstats") api("/api/seller/stats").then(r => { STAT = r; if (view === "sstats") render(); }).catch(() => {}); };
-render(); anim(); heartbeat();
+render(); anim(); heartbeat(); applyWinter(); if (WELCOMED){ visitsRec(); showSplash(); }
 loadData(); loadSrv(); syncApi().then(render);
 </script>
-<style>body{position:relative;z-index:0}#bgfx{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}#bgfx i{position:absolute;font-style:normal;opacity:.17;animation:bgf 14s ease-in-out infinite alternate}@keyframes bgf{from{transform:translateY(0) rotate(var(--r))}to{transform:translateY(-26px) rotate(calc(var(--r) + 14deg))}}@media(prefers-reduced-motion:reduce){#bgfx i{animation:none}}[data-theme=light] #bgfx i{opacity:.12}.chips button.on{background:#7c5cff!important;color:#fff!important}.spin{width:38px;height:38px;border:4px solid #ffffff33;border-top-color:#7c5cff;border-radius:50%;margin:0 auto;animation:spn .9s linear infinite}@keyframes spn{to{transform:rotate(360deg)}}</style>
+<style>body{position:relative;z-index:0}#bgfx{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}#bgfx i{position:absolute;font-style:normal;opacity:.17;animation:bgf 14s ease-in-out infinite alternate}@keyframes bgf{from{transform:translateY(0) rotate(var(--r))}to{transform:translateY(-26px) rotate(calc(var(--r) + 14deg))}}@media(prefers-reduced-motion:reduce){#bgfx i{animation:none}}[data-theme=light] #bgfx i{opacity:.12}.chips button.on{background:#7c5cff!important;color:#fff!important}.spin{width:38px;height:38px;border:4px solid #ffffff33;border-top-color:#7c5cff;border-radius:50%;margin:0 auto;animation:spn .9s linear infinite}@keyframes spn{to{transform:rotate(360deg)}}
+/* ===== приветствие, зима, эффекты, достижения ===== */
+#splash{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;background:radial-gradient(620px 440px at 50% 30%,#2a1f6b,#0b0d22 72%);color:#fff;opacity:1;transition:opacity .6s ease}
+#splash.out{opacity:0;pointer-events:none}
+#splash .lg{font-size:54px;margin-bottom:6px;animation:bob 2.6s ease-in-out infinite}
+#splash .hi{font-size:20px;color:#c9c9ef;animation:up .7s .15s both}
+#splash .nm{font-size:34px;font-weight:800;max-width:86%;overflow-wrap:anywhere;background:linear-gradient(90deg,#7c5cff,#29d3ff,#a78bff);-webkit-background-clip:text;background-clip:text;color:transparent;animation:up .7s .35s both}
+#splash .sb{font-size:14px;color:#9aa0c8;animation:up .7s .65s both}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+#snow i{position:absolute;top:-12px;border-radius:50%;background:#fff;opacity:.85;box-shadow:0 0 6px #fff9;animation:snw linear infinite}
+@keyframes snw{0%{transform:translate(0,-5vh)}50%{transform:translate(var(--dx),50vh)}100%{transform:translate(0,108vh)}}
+[data-theme=light] #snow i{background:#9db4ff;box-shadow:none}
+#garland{position:fixed;top:0;left:0;right:0;height:28px;z-index:4;pointer-events:none;display:flex;justify-content:space-around}
+#garland::before{content:"";position:absolute;left:-3%;right:-3%;top:-16px;height:26px;border-bottom:2px solid #4a4f86;border-radius:50%}
+#garland i{width:9px;height:13px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;margin-top:8px;background:var(--c);box-shadow:0 0 10px var(--c);animation:blk 1.7s ease-in-out infinite}
+@keyframes blk{50%{opacity:.35;box-shadow:0 0 3px var(--c)}}
+body.wtr #app{margin-top:14px}
+#toast{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:100;transform:translateY(-160%);transition:transform .45s cubic-bezier(.2,.8,.2,1);background:linear-gradient(135deg,#7c5cff,#29a8ff);color:#fff;border-radius:16px;padding:13px 16px;box-shadow:0 10px 30px #0008;font-weight:600;text-align:center}
+#toast.on{transform:none}
+#cf{position:fixed;inset:0;pointer-events:none;z-index:98}
+.sk{border-radius:18px;height:190px;background:linear-gradient(100deg,#ffffff0a 30%,#ffffff1c 50%,#ffffff0a 70%);background-size:300% 100%;animation:skl 1.3s linear infinite}
+@keyframes skl{to{background-position:-300% 0}}
+.ach{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ach .card{text-align:center;margin:0}
+.ach .on{border-color:#7c5cff88;box-shadow:0 6px 20px #7c5cff33}.ach .off{opacity:.45;filter:grayscale(1)}
+</style>
 <script>(function(){try{var E=["🐸","⭐","✨","🧸","💎","🪙","🔮","🌙","💜","🎮","🐸","⭐"],d=document.createElement("div");d.id="bgfx";for(var i=0;i<22;i++){var e=document.createElement("i");e.textContent=E[i%E.length];e.style.cssText="left:"+((i*37)%94)+"%;top:"+((i*53)%92)+"%;font-size:"+(22+(i*7)%30)+"px;--r:"+((i*29)%50-25)+"deg;animation-delay:-"+((i%7)*2)+"s";d.appendChild(e)}document.body.appendChild(d)}catch(x){}})();</script>
 </body>
 </html>
