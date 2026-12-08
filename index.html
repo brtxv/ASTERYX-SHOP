@@ -653,7 +653,7 @@ function vInfo(){
     '<div class="card"><h2>Правила площадки</h2>' + ol(RULES) + '</div><div class="card"><h2>Условия для продавцов</h2>' + ol(SELLER_TERMS) + '</div>' +
     '<div class="gap">' + (isAdmin ? '<button class="btn" data-go="admin">🛠 Админ-панель</button>' : '<button class="btn" data-go="addprod">➕ Добавить товар</button><button class="btn alt" data-go="myprod">🗂 Мои заявки и товары</button><button class="btn alt" data-w="' + SUPPORT + '">Чат поддержки</button>') + '</div>';
 }
-let adTab = "stat", editId = null, FIN = null, FIN_LOADING = false, FIN_ERROR = false;
+let adTab = "stat", editId = null, FIN = null, FIN_LOADING = false, FIN_ERROR = false, STATS = null, STATS_LOADING = false;
 function vAdmin(){
   if (!isAdmin) return '<div class="empty">Нет доступа</div>';
   const i = (id, ph, t, v) => '<input class="inp" id="' + id + '" placeholder="' + ph + '"' + (t ? ' inputmode="' + t + '"' : '') + (v ? ' value="' + esc(v) + '"' : '') + '>';
@@ -665,7 +665,7 @@ function vAdmin(){
   let b = "";
   if (adTab === "stat"){
     const a = avg(REVIEWS);
-    b = '<div class="stat">' + [[PRODUCTS.length,"Товаров"],[GAMES.length,"Игр"],[REVIEWS.length,"Отзывов"],[a ? a.toFixed(1) : "—","Средняя оценка"],[BANNERS.length,"Баннеров"],[DONE_ORDERS.length,"Выполнено заказов"]].map(x => '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>').join("") + '</div>' +
+    b = statsH() + '<h2>Каталог</h2><div class="stat">' + [[PRODUCTS.length,"Товаров"],[GAMES.length,"Игр"],[REVIEWS.length,"Отзывов"],[a ? a.toFixed(1) : "—","Средняя оценка"],[BANNERS.length,"Баннеров"],[DONE_ORDERS.length,"Выполнено заказов"]].map(x => '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>').join("") + '</div>' +
       (key ? '' : '<div class="card"><div class="sub">Чтобы публиковать изменения, сохраните ключ GitHub во вкладке «Ещё».</div></div>') +
       '<div class="card"><h2>Быстрые действия</h2><div class="gap"><button class="btn" data-at="prod">＋ Новый товар</button><button class="btn alt" data-at="ord">Статус заказа</button><button class="btn alt" data-at="bn">Добавить баннер</button><button class="btn alt" data-at="rev">Добавить отзыв</button></div></div>';
   } else if (adTab === "ord"){
@@ -839,6 +839,31 @@ function vMyProd(){
       '<div class="gap" style="margin-top:8px">' + ((p.status === "approved" || p.status === "hidden") ? '<button class="btn alt" data-ptog="' + p.rid + '">' + (p.status === "approved" ? "Скрыть" : "Показать") + '</button>' : '') +
       '<button class="btn alt" data-pdel="' + p.rid + '">Удалить</button></div></div>').join("") : '<div class="card"><div class="sub">У вас пока нет товаров. Нажмите «Добавить товар».</div></div>');
 }
+function loadStats(){
+  if (STATS_LOADING || !API_URL) return;
+  STATS_LOADING = true;
+  api("/api/admin/stats").then(x => { STATS = x.error ? {error:x.error} : x; }).catch(() => { STATS = {error:"Нет связи с магазином"}; })
+    .finally(() => { STATS_LOADING = false; if (view === "admin" && adTab === "stat") render(); });
+}
+function statsH(){
+  if (!API_URL) return "";
+  if (!STATS){ loadStats(); return '<div class="empty">Загружаем статистику…</div>'; }
+  if (STATS.error) return '<div class="card"><div class="sub">' + esc(STATS.error) + '</div><button class="btn" data-strefresh="1">Повторить</button></div>';
+  const s = STATS, u = s.users, o = s.orders, m = s.money, q = s.queues, box = (v, t) => '<div><b>' + v + '</b><span>' + t + '</span></div>';
+  const mx = Math.max(1, ...s.days.map(d => d.revenue)), dd = ts => new Date(ts * 1000).toLocaleDateString("ru-RU", {day:"2-digit", month:"2-digit", timeZone:"UTC"});
+  const sts = {new:"Новые", processing:"В работе", delivered:"Ждут подтверждения", problem:"Споры", done:"Завершены", cancelled:"Отменены", rejected:"Отклонены"};
+  const need = [["💸", "Заявок на вывод", q.payouts, q.payouts ? " на " + fmt(q.payouts_sum) : ""], ["💳", "Пополнений на проверке", q.topups, ""], ["⚠️", "Споров по сделкам", q.disputes, ""], ["🛍", "Товаров на проверке", q.products, ""], ["🚩", "Жалоб", q.reports, ""]];
+  const rowH = (a, b, c) => '<div class="row" style="padding:5px 0"><span>' + a + '</span><b>' + b + '</b></div>';
+  return '<div class="onl"><i></i>Сейчас онлайн: <b>' + u.online + '</b></div>' +
+    '<h2>Пользователи</h2><div class="stat">' + box(u.total, "Всего") + box("+" + u.day, "За 24 часа") + box("+" + u.week, "За 7 дней") + box(u.banned, "В бане") + '</div>' +
+    '<h2>Заказы и деньги</h2><div class="stat">' + box(o.total, "Заказов всего") + box(o.day, "За 24 часа") + box(fmt(m.gmv), "Оборот") + box(fmt(m.gmv_week), "Оборот за 7 дней") + box(fmt(m.avg_check), "Средний чек") + box(fmt(m.income), "Доход площадки") + box(fmt(m.income_week), "Доход за 7 дней") + box(fmt(m.frozen), "Заморожено") + '</div>' +
+    '<div class="card"><h2>Оборот за 14 дней</h2><div style="display:flex;align-items:flex-end;gap:4px;height:120px">' + s.days.map(d => '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%"><span class="sub" style="font-size:9px">' + (d.orders || "") + '</span><i style="display:block;width:100%;min-height:3px;height:' + Math.max(3, Math.round(d.revenue / mx * 84)) + 'px;border-radius:5px 5px 2px 2px;background:var(--ac)"></i></div>').join("") + '</div><div style="display:flex;gap:4px;margin-top:4px">' + s.days.map((d, i) => '<span class="sub" style="flex:1;text-align:center;font-size:8px">' + (i % 2 ? "" : dd(d.d)) + '</span>').join("") + '</div><div class="sub" style="margin-top:6px">Столбцы: сумма завершённых заказов. Цифра сверху: сколько заказов создано в этот день.</div></div>' +
+    '<div class="card"><h2>Ждёт вашего решения</h2>' + need.map(x => rowH(x[0] + " " + x[1], (x[2] ? x[2] : "—") + x[3])).join("") + '<div class="sub" style="margin-top:6px">Обрабатываются кнопками в боте.</div></div>' +
+    '<div class="card"><h2>Заказы по статусам</h2>' + Object.keys(sts).map(k => rowH(sts[k], o.by_status[k] || 0)).join("") + '</div>' +
+    (s.top_sellers.length ? '<div class="card"><h2>🏆 Топ продавцов</h2>' + s.top_sellers.map((x, i) => rowH((i + 1) + ". @" + esc(x.seller) + ' <span class="sub">' + x.deals + " сделок</span>", fmt(x.sum))).join("") + '</div>' : '') +
+    (s.top_products.length ? '<div class="card"><h2>🔥 Топ товаров</h2>' + s.top_products.map((x, i) => rowH((i + 1) + ". " + esc(x.name) + ' <span class="sub">' + x.qty + " шт</span>", fmt(x.sum))).join("") + '</div>' : '') +
+    '<button class="btn alt" style="margin-bottom:12px" data-strefresh="1">🔄 Обновить</button>';
+}
 function loadFinance(){
   if (FIN_LOADING || !API_URL) return;
   FIN_LOADING = true; FIN_ERROR = false;
@@ -893,7 +918,8 @@ function bind(r){
   r.querySelectorAll("[data-fo]").forEach(b => b.onclick = () => { favOnly = !favOnly; render(); });
   r.querySelectorAll("[data-gm]").forEach(b => b.onclick = () => { gm = b.dataset.gm; cf = "all"; q = ""; favOnly = false; render(); scrollTo(0, 0); });
   r.querySelectorAll("[data-bu]").forEach(b => b.onclick = () => { const u = (BANNERS[+b.dataset.bu] || {}).url; if (!u) return; /^https:\/\/t\.me\//.test(u) ? tg.openTelegramLink(u) : (tg.openLink ? tg.openLink(u) : window.open(u)); });
-  r.querySelectorAll("[data-at]").forEach(b => b.onclick = () => { adTab = b.dataset.at; editId = null; FIN = null; render(); if (adTab === "finance") loadFinance(); scrollTo(0, 0); });
+  r.querySelectorAll("[data-at]").forEach(b => b.onclick = () => { adTab = b.dataset.at; editId = null; FIN = null; STATS = null; render(); if (adTab === "finance") loadFinance(); scrollTo(0, 0); });
+  r.querySelectorAll("[data-strefresh]").forEach(b => b.onclick = () => { STATS = null; render(); });
   r.querySelectorAll("[data-finrefresh]").forEach(b => b.onclick = () => { FIN = null; FIN_ERROR = false; loadFinance(); render(); });
   r.querySelectorAll("[data-gmback]").forEach(b => b.onclick = () => { gm = null; cf = "all"; q = ""; favOnly = false; render(); });
   r.querySelectorAll("[data-cx]").forEach(b => b.onclick = () => { cancelId = b.dataset.cx; cReason = ""; cComment = ""; render(); });
