@@ -178,7 +178,7 @@ const OWNER = "boxime";              // сюда приходят заказы
 const MANAGER = "asteryx_help";      // менеджер
 const ADMINS = ["boxime"];          // ники админов (без @, строчными)
 const ADMIN_IDS = [];               // числовые ID админов (виден в Профиле)
-const APP_VERSION = "5.3-reports";
+const APP_VERSION = "5.4-orders";
 const REASONS = ["Случайно","Проверка","Передумал","Ошибся в товаре","Долго ждать","Другое"];
 const SUPPORT = "asteryx_support";   // помощник и заявки продавцов
 const CURRENCY = "₽";
@@ -359,7 +359,7 @@ function vProfile(){
     mn('data-pt="ach"', "🏆", "Достижения", achDone().length + " из " + ACH.length + " получено", achDone().length || "") +
     mn('data-pt="set"', "⚙️", "Настройки", "Аккаунт и помощь") +
     mn('data-w="' + SUPPORT + '"', "🛟", "Поддержка", "Написать в чат поддержки") +
-    (isAdmin ? mn('data-go="admin"', "🛠", "Админ-панель", "Управление магазином") : mn('data-w="' + SUPPORT + '" data-t="Здравствуйте! Хочу продавать свой товар в ASTERYX SHOP. Что для этого нужно?"', "💎", "Продать свой товар", "Стать продавцом"));
+    (isAdmin ? mn('data-go="admin"', "🛠", "Админ-панель", "Управление магазином") + mn('data-go="modprod"', "📝", "Модерация товаров", "Заявки продавцов: полный просмотр") : mn('data-w="' + SUPPORT + '" data-t="Здравствуйте! Хочу продавать свой товар в ASTERYX SHOP. Что для этого нужно?"', "💎", "Продать свой товар", "Стать продавцом"));
 }
 const isAdmin = !!((user.username && ADMINS.includes(user.username.toLowerCase())) || (user.id && ADMIN_IDS.includes(user.id)));
 const cart = {};
@@ -379,7 +379,7 @@ function chat(u, t){
 }
 let chats = [], thread = null, msgs = [];
 async function loadChats(){ if (!API_URL || !user.id) return; try{ const r = await api("/api/chats"); chats = r.chats || []; }catch(e){} }
-async function openThread(id){ if (!chats.find(c => c.id === id)) await loadChats(); thread = id; msgs = []; peer = null; go("chat"); pollChat(); }
+async function openThread(id){ if (!chats.find(c => c.id === id)) await loadChats(); thread = id; msgs = []; peer = null; curOrder = null; drwOpen = false; go("chat"); pollChat(); }
 const msgsH = () => msgs.length ? msgs.map(m => '<div class="card' + (m.mine ? ' me' : '') + '" style="' + (m.mine ? 'margin-left:36px' : 'margin-right:36px') + '"><div class="sub">' + esc(m.name) + (m.official ? CR : '') + ' · ' + new Date(m.created * 1000).toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit"}) + '</div><div style="white-space:pre-wrap;font-size:14px;margin-top:4px">' + msgBody(m.text) + '</div></div>').join("") : '<div class="empty">Сообщений пока нет</div>';
 const CR = '<span class="crown" data-crown="1">👑 Создатель</span>', crown = n => (n || "").toLowerCase() === OWNER.toLowerCase() ? CR : "";
 const prev = t => !t ? "Сообщений пока нет" : /^\[img:/.test(t) ? "📷 Фото" : /^\[file:/.test(t) ? "📎 Файл" : t;
@@ -421,21 +421,63 @@ function vSStats(){
     '<div class="card"><h2>Выплаты</h2>' + li(s.payouts, x => '<div class="row sub" style="color:var(--tx)"><span>' + d(x.created) + ' · ' + esc(x.status) + '</span><b>' + fmt(x.amount) + '</b></div>') + '</div>');
 }
 function vChats(){
-  return '<h1>Чаты</h1>' + (!API_URL ? '<div class="empty">Чаты заработают после подключения API бота.</div>' : chats.length ? chats.map(c => '<div class="card" data-ch="' + esc(c.id) + '"><div class="row"><b>' + esc(c.title) + '</b>' + (c.unread ? '<span class="chip r">' + c.unread + '</span>' : '') + '</div><div class="sub" style="margin-top:4px">' + esc(prev(c.last)) + '</div></div>').join("") : '<div class="empty">Загрузка…</div>');
+  return '<h1>Чаты</h1>' + (isAdmin ? '<div class="tools"><input class="inp" id="on" placeholder="🔎 Номер заказа (например A1B2C3)"><button class="btn" style="width:90px" data-ofind="1">Найти</button></div>' : '') + (!API_URL ? '<div class="empty">Чаты заработают после подключения API бота.</div>' : chats.length ? chats.map(c => '<div class="card" data-ch="' + esc(c.id) + '"><div class="row"><b>' + esc(c.title) + '</b>' + (c.unread ? '<span class="chip r">' + c.unread + '</span>' : '') + '</div><div class="sub" style="margin-top:4px">' + esc(prev(c.last)) + '</div></div>').join("") : '<div class="empty">Загрузка…</div>');
 }
 function vChat(){
   const c = chats.find(x => x.id === thread) || {title:"Чат"};
-  return '<button class="back" data-go="chats">‹ Чаты</button><h1>' + esc(c.title) + '</h1><div class="peer" id="peer">' + peerH() + '</div><div id="msgs">' + msgsH() + '</div>' +
-    (c.readonly ? '' : '<div class="tools" style="position:fixed;left:12px;right:12px;bottom:calc(64px + env(safe-area-inset-bottom,0px));background:var(--bg);padding:6px 0;margin:0"><label class="btn alt" style="width:52px;padding:0;display:flex;align-items:center;justify-content:center;font-size:20px">📎<input type="file" id="fi" hidden accept="image/*,.pdf,.txt,.zip"></label><input class="inp" id="mi" placeholder="Сообщение"><button class="btn" style="width:70px" data-send="1">➤</button></div>');
+  return '<button class="back" data-go="chats">‹ Чаты</button><h1>' + esc(c.title) + '</h1><div class="peer" id="peer">' + peerH() + '</div><div id="msgs">' + msgsH() + '</div><div id="ord">' + ordH() + '</div>' +
+    (c.readonly ? '' : '<div class="tools" style="position:fixed;left:12px;right:12px;bottom:calc(64px + env(safe-area-inset-bottom,0px));background:var(--bg);padding:6px 0;margin:0"><label class="btn alt" style="width:52px;padding:0;display:flex;align-items:center;justify-content:center;font-size:20px">📎<input type="file" id="fi" hidden accept="image/*,.pdf,.txt,.zip"></label><input class="inp" id="mi" placeholder="' + (thread && thread.startsWith('notify:') ? '📢 Рассылка всем пользователям' : 'Сообщение') + '"><button class="btn" style="width:70px" data-send="1">➤</button></div>');
 }
 async function pollChat(){
   if (view !== "chat" || !thread) return;
-  try{ const r = await api("/api/chat?thread=" + encodeURIComponent(thread)); if (r.messages){ const n = msgs.length; msgs = r.messages; peer = r.peer || null; const pe = $("peer"); if (pe) pe.innerHTML = peerH(); const e = $("msgs"); if (e && n !== msgs.length){ e.innerHTML = msgsH(); bind(e); scrollTo(0, document.body.scrollHeight); } } }catch(e){}
+  try{ const r = await api("/api/chat?thread=" + encodeURIComponent(thread)); if (r.error && !msgs.length){ tg.showAlert("Чат не найден или нет доступа"); go("chats"); return; } if (r.messages){ const n = msgs.length; msgs = r.messages; peer = r.peer || null; curOrder = r.order || null; const od = $("ord"); if (od){ od.innerHTML = ordH(); bind(od); } const pe = $("peer"); if (pe) pe.innerHTML = peerH(); const e = $("msgs"); if (e && n !== msgs.length){ e.innerHTML = msgsH(); bind(e); scrollTo(0, document.body.scrollHeight); } } }catch(e){}
+}
+let curOrder = null, drwOpen = false, MODL = null, rejId = 0;
+function ordH(){
+  const o = curOrder; if (!o) return "";
+  const lbl = {new:"Новый", processing:"В работе", delivered:"Выдан", done:"Выполнен", rejected:"Отклонён", cancelled:"Отменён", problem:"⚠️ Проблема"};
+  let b = "";
+  if (o.role === "buyer" && (o.status === "processing" || o.status === "delivered")) b += '<button class="btn" data-ca="confirm">✅ Подтвердить получение</button><button class="btn alt" data-ca="problem">⚠️ Сообщить о проблеме</button>';
+  if (o.role === "seller" && o.status === "new") b += '<button class="btn" data-ca="take">▶️ Взять в работу</button>';
+  if (o.role === "seller" && o.status === "processing") b += '<button class="btn" data-ca="done">✅ Заказ выполнен</button>';
+  if (o.role === "admin" && o.status === "problem") b += '<button class="btn" data-ca="a_done">✅ Выдать деньги продавцу</button><button class="btn alt" data-ca="a_no">❌ Вернуть деньги покупателю</button>';
+  return '<div class="card drw"><div class="row" data-drw="1" style="cursor:pointer"><b>📦 Заказ №' + o.id + ' · ' + (lbl[o.status] || o.status) + '</b><span>' + (drwOpen ? "▲" : "▼") + '</span></div>' +
+    (drwOpen ? '<div class="sub" style="margin:6px 0 10px">Сумма: ' + fmt(o.total) + '</div><div class="gap">' + (b || '<div class="sub">Сейчас действий нет</div>') + '</div>' : '') + '</div>';
+}
+function chatAct(a){
+  const o = curOrder; if (!o) return;
+  const M = {confirm:["/api/confirm", {id:o.id}, "Подтвердить получение заказа?"], problem:["/api/problem", {id:o.id}, "Сообщить о проблеме по заказу №" + o.id + "? Деньги будут заморожены, поддержка зайдёт в этот чат."],
+    take:["/api/seller/take", {id:o.id}, ""], done:["/api/seller/done", {id:o.id}, "Отметить заказ выполненным?"],
+    a_done:["/api/admin/status", {id:o.id, status:"done"}, "Выдать деньги продавцу?"], a_no:["/api/admin/status", {id:o.id, status:"rejected"}, "Вернуть деньги покупателю?"]}[a];
+  if (!M) return;
+  const run = () => api(M[0], M[1]).then(r => { if (r.error) return tg.showAlert(r.error); if (a === "confirm"){ confetti(); hap("success"); toast("🎉 Сделка завершена!"); } syncApi(); pollChat(); }).catch(() => tg.showAlert("Нет связи с магазином"));
+  M[2] && tg.showConfirm ? tg.showConfirm(M[2], ok => { if (ok) run(); }) : run();
+}
+function modSend(a, id, reason){
+  api("/api/admin/product", {id:+id, action:a, reason}).then(r => { if (r.error) return tg.showAlert(r.error); MODL = (MODL || []).filter(p => p.pid !== +id); rejId = 0; render(); toast(a === "ok" ? "✅ Товар одобрен" : "Товар отклонён"); loadSrv(); }).catch(() => tg.showAlert("Нет связи с магазином"));
+}
+function vModProd(){
+  return '<button class="back" data-go="profile">‹ Профиль</button><h1>📝 Модерация товаров</h1>' + (MODL === null ? '<div class="empty">Загрузка…</div>' : MODL.length ? MODL.map(p => { const i = p.info || {};
+    return '<div class="card"><div class="row"><b>№' + p.pid + ' · ' + esc(p.name) + '</b><b class="price">' + fmt(p.price) + '</b></div><div class="sub" style="margin:4px 0">' + esc(p.game) + ' / ' + esc(p.cat) + '</div>' +
+      '<div style="white-space:pre-wrap;font-size:14px;margin:8px 0">' + esc(p.about) + '</div>' +
+      '<div class="sub">Продавец @' + esc(p.seller) + ' ' + (i.icon || "") + ' ' + esc(i.level || "") + ' · сделок: ' + (i.deals || 0) + ' · рейтинг: ' + (i.rating || "нет") + ' · одобрено товаров: ' + (i.approved || 0) + ', отклонено: ' + (i.rejected || 0) + (i.since ? ' · на платформе с ' + new Date(i.since * 1000).toLocaleDateString("ru-RU") : '') + '</div>' +
+      '<div class="gap" style="margin-top:10px"><button class="btn" data-mp="ok:' + p.pid + '">✅ Одобрить</button><button class="btn alt" data-mp="no:' + p.pid + '">❌ Отклонить с причиной</button><button class="btn alt" data-mc="' + esc(p.seller) + '">💬 Написать продавцу</button></div>' +
+      (rejId === p.pid ? '<div style="margin-top:10px"><div class="chips">' + ["Неполное описание", "Нарушает правила", "Запрещённый товар", "Подозрение на обман"].map(x => '<button data-mrc="' + x + '">' + x + '</button>').join("") + '</div><textarea class="inp" id="mrt" placeholder="Причина (её увидит продавец)" style="margin:8px 0"></textarea><button class="btn" data-mr="' + p.pid + '">Отправить отказ</button></div>' : '') + '</div>'; }).join("") : '<div class="empty">Заявок на проверке нет 🎉</div>');
+}
+function deepLink(){
+  try{ const q = new URLSearchParams(location.search), o = q.get("o"), m = q.get("mod"), d = q.get("dmn");
+    if (o) openThread("order:" + o.toUpperCase()); else if (m && isAdmin) go("modprod"); else if (d) chat(d);
+  }catch(e){}
+}
+async function doSend(t, i){
+  if (i) i.value = "";
+  try{ const r = await api("/api/chat/send", {thread, text:t}); if (r.error) tg.showAlert(r.error); else if (r.sent) tg.showAlert("Рассылка запущена: " + r.sent + " получателей"); }catch(e){ tg.showAlert("Нет связи с магазином"); }
+  pollChat();
 }
 async function sendMsg(){
-  const i = $("mi"), t = i ? i.value.trim() : ""; if (!t) return; i.value = "";
-  try{ const r = await api("/api/chat/send", {thread, text:t}); if (r.error) tg.showAlert(r.error); }catch(e){ tg.showAlert("Нет связи с магазином"); }
-  pollChat();
+  const i = $("mi"), t = i ? i.value.trim() : ""; if (!t) return;
+  if (thread && thread.startsWith("notify:") && tg.showConfirm) return tg.showConfirm("Отправить это сообщение ВСЕМ пользователям платформы?", ok => { if (ok) doSend(t, i); });
+  doSend(t, i);
 }
 setInterval(pollChat, 4000);
 setInterval(heartbeat, 30000);
@@ -699,7 +741,7 @@ function achH(){
 }
 document.addEventListener("click", e => { try{ if (e.target.closest && e.target.closest(".btn,.item,.mn,.chips button,#nav button,.ib,.back,[data-sl],[data-ch]")) hap(); }catch(x){} }, true);
 const LEVELS = [[0,"🌱","Новичок"],[3,"🥉","Проверенный"],[10,"🥈","Надёжный"],[30,"🥇","Топ-продавец"],[100,"💎","Легенда"]];
-const lvH = n => { const v = SLV[(n || "").toLowerCase()]; return crown(n) + (v ? '<span class="lv">' + v.icon + ' ' + v.level + '</span>' : ''); };
+const lvH = n => { const v = SLV[(n || "").toLowerCase()]; return crown(n) + (v ? '<span class="lv">' + v.icon + ' ' + v.level + '</span>' + (v.verified ? '<span class="vf">✔ Проверен</span>' : '') : ''); };
 const lvCard = n => {
   const v = SLV[(n || "").toLowerCase()]; if (!v) return "";
   const i = LEVELS.reduce((a, l, k) => v.deals >= l[0] ? k : a, 0), nx = LEVELS[i + 1];
@@ -736,7 +778,7 @@ const sellerDone = id => dealAct("/api/seller/done", id, "Заказ №" + id +
 const confirmOrder = id => dealAct("/api/confirm", id, "Подтвердить получение заказа №" + id + "? После этого сделка будет завершена.");
 function problemOrder(id){
   const run = () => api("/api/problem", {id}).then(r => { if (r.error) return tg.showAlert(r.error); return syncApi().then(() => openThread(r.thread)); }).catch(() => tg.showAlert("Нет связи с магазином"));
-  tg.showConfirm ? tg.showConfirm("Сообщить о проблеме по заказу №" + id + "? Вы перейдёте в чат с поддержкой.", ok => { if (ok) run(); }) : run();
+  tg.showConfirm ? tg.showConfirm("Сообщить о проблеме по заказу №" + id + "? Вы перейдёте в чат заказа, туда зайдёт поддержка.", ok => { if (ok) run(); }) : run();
 }
 function vInfo(){
   const ol = a => '<ol class="tx">' + a.map(x => '<li>' + esc(x) + '</li>').join("") + '</ol>';
@@ -901,7 +943,7 @@ function vProfMain(){
     (user.photo_url ? '<img src="' + esc(user.photo_url) + '" alt="">' : esc(nm[0].toUpperCase())) + '</div><div><h2 style="margin:0">' + esc(nm) + (crown(user.username) || (isAdmin ? CR : '')) + '</h2><div class="sub">' +
     (user.username ? '@' + esc(user.username) : 'Ник не указан') + (user.id ? ' · ID ' + user.id : '') + '</div></div></div>' +
     (user.id ? '' : '<div class="card"><div class="sub">Профиль не определён. Откройте магазин кнопкой в боте @asteryxbot, иначе админ-панель не появится.</div></div>') +
-    '<div class="gap">' + (isAdmin ? '<button class="btn" data-go="admin">🛠 Админ-панель</button>' : '<button class="btn" data-go="addprod">➕ Добавить товар</button><button class="btn alt" data-go="myprod">🗂 Мои заявки и товары</button>') +
+    '<div class="gap">' + (isAdmin ? '<button class="btn" data-go="admin">🛠 Админ-панель</button><button class="btn" data-go="modprod">📝 Модерация товаров</button>' : '<button class="btn" data-go="addprod">➕ Добавить товар</button><button class="btn alt" data-go="myprod">🗂 Мои заявки и товары</button>') +
     (SORD.length || (me && me.earned) ? '<button class="btn alt" data-go="sstats">📊 Статистика и выплаты</button>' : '') + '<button class="btn alt" data-w="' + SUPPORT + '">Чат поддержки</button>' +
     '<button class="btn alt" data-w="' + MANAGER + '">Написать менеджеру</button></div><div class="sub" style="text-align:center;margin-top:14px">Версия ' + APP_VERSION + ' · данные: ' + dataState + '</div>';
 }
@@ -993,6 +1035,13 @@ function bind(r){
   r.querySelectorAll("[data-ptog]").forEach(b => b.onclick = () => api("/api/seller/product/toggle", {id:+b.dataset.ptog}).then(pAfter).catch(() => tg.showAlert("Нет связи с магазином")));
   r.querySelectorAll("[data-pdel]").forEach(b => b.onclick = () => { const run = () => api("/api/seller/product/delete", {id:+b.dataset.pdel}).then(pAfter).catch(() => tg.showAlert("Нет связи с магазином")); tg.showConfirm ? tg.showConfirm("Удалить товар?", ok => { if (ok) run(); }) : run(); });
   r.querySelectorAll("[data-srate]").forEach(b => b.onclick = () => sendSellerReview(b.dataset.srate));
+  r.querySelectorAll("[data-drw]").forEach(b => b.onclick = () => { drwOpen = !drwOpen; const e = $("ord"); e.innerHTML = ordH(); bind(e); if (drwOpen) setTimeout(() => scrollTo(0, document.body.scrollHeight), 60); });
+  r.querySelectorAll("[data-ca]").forEach(b => b.onclick = () => chatAct(b.dataset.ca));
+  r.querySelectorAll("[data-ofind]").forEach(b => b.onclick = () => { const v = ($("on").value || "").trim().toUpperCase().replace(/^№/, ""); if (v) openThread("order:" + v); });
+  r.querySelectorAll("[data-mc]").forEach(b => b.onclick = () => chat(b.dataset.mc));
+  r.querySelectorAll("[data-mp]").forEach(b => b.onclick = () => { const [a, id] = b.dataset.mp.split(":"); if (a === "ok") modSend("ok", id, ""); else { rejId = +id; render(); } });
+  r.querySelectorAll("[data-mrc]").forEach(b => b.onclick = () => { $("mrt").value = b.dataset.mrc; });
+  r.querySelectorAll("[data-mr]").forEach(b => b.onclick = () => modSend("no", b.dataset.mr, ($("mrt").value || "").trim()));
   r.querySelectorAll("[data-ch]").forEach(b => b.onclick = () => openThread(b.dataset.ch));
   r.querySelectorAll("[data-ol]").forEach(b => b.onclick = e => { e.preventDefault(); tg.openLink(b.dataset.ol); });
   r.querySelectorAll("[data-crown]").forEach(b => b.onclick = e => { e.stopPropagation(); tg.showAlert("👑 Создатель ASTERYX SHOP\n\nЭто официальный аккаунт владельца платформы."); });
@@ -1060,7 +1109,7 @@ function render(){
   if (API_URL && !WELCOMED){ $("nav").style.display = "none"; $("app").innerHTML = vWelcome(); bind(document); tg.MainButton.hide(); tg.BackButton.hide(); return; }
   $("nav").style.display = "";
   if (view === "catalog" && dataState === "загрузка" && !PRODUCTS.length){ $("app").innerHTML = skelH(); return; }
-  const v = {catalog:vCatalog, product:vProduct, seller:vSeller, reviews:vReviews, orders:vOrders, info:vInfo, profile:vProfile, admin:vAdmin, chats:vChats, chat:vChat, sellers:vSellers, sstats:vSStats, addprod:vAddProd, myprod:vMyProd, report:vReport}[view]();
+  const v = {catalog:vCatalog, product:vProduct, seller:vSeller, reviews:vReviews, orders:vOrders, info:vInfo, profile:vProfile, admin:vAdmin, chats:vChats, chat:vChat, modprod:vModProd, sellers:vSellers, sstats:vSStats, addprod:vAddProd, myprod:vMyProd, report:vReport}[view]();
   $("app").innerHTML = v;
   const tabs = [["catalog","✨","Каталог"],["reviews","💬","Отзывы"],["orders","📦","Заказы"],["info","ℹ️","Инфо"],["chats","✉️","Чаты"],["profile","👤","Профиль"]];
   const act = (view === "product" || view === "seller" || view === "sellers" || view === "report") ? "catalog" : (view === "admin" || view === "sstats" || view === "addprod" || view === "myprod") ? "profile" : view === "chat" ? "chats" : view;
@@ -1081,7 +1130,7 @@ function render(){
   }
   const t = total();
   if (t > 0){ tg.MainButton.setText("Оформить заказ · " + fmt(t)); tg.MainButton.show(); } else tg.MainButton.hide();
-  (view === "product" || view === "seller" || view === "admin" || view === "chat" || view === "sellers" || view === "sstats" || (view === "catalog" && gm)) ? tg.BackButton.show() : tg.BackButton.hide();
+  (view === "product" || view === "seller" || view === "admin" || view === "chat" || view === "sellers" || view === "sstats" || view === "modprod" || (view === "catalog" && gm)) ? tg.BackButton.show() : tg.BackButton.hide();
 }
 
 function send(){
@@ -1102,11 +1151,12 @@ tg.MainButton.onClick(() => {
   const q = API_URL ? "Оплатить " + fmt(t) + " с баланса? Деньги будут заморожены до подтверждения получения." : "Отправить заказ на " + fmt(t) + "?";
   tg.showConfirm ? tg.showConfirm(q, ok => { if (ok) send(); }) : send();
 });
-tg.BackButton.onClick(() => { if (view === "catalog"){ gm = null; cf = "all"; q = ""; render(); } else go(view === "admin" || view === "sstats" ? "profile" : view === "chat" ? "chats" : "catalog"); });
+tg.BackButton.onClick(() => { if (view === "catalog"){ gm = null; cf = "all"; q = ""; render(); } else go(view === "admin" || view === "sstats" || view === "modprod" ? "profile" : view === "chat" ? "chats" : "catalog"); });
 try{ const dc = localStorage.getItem("dcache"); if (dc){ applyData(JSON.parse(dc)); dataState = "из кэша"; } }catch(e){}
 const _go0 = go; go = function(v, id){ _go0(v, id); if (v === "sstats") api("/api/seller/stats").then(r => { STAT = r; if (view === "sstats") render(); }).catch(() => {}); };
 render(); anim(); heartbeat(); applyWinter(); if (WELCOMED){ visitsRec(); showSplash(); }
-loadData(); loadSrv(); syncApi().then(render);
+const _go1 = go; go = function(v, id){ _go1(v, id); if (v === "modprod"){ MODL = null; rejId = 0; api("/api/admin/pending").then(r => { MODL = r.products || []; if (view === "modprod") render(); }).catch(() => {}); } };
+loadData(); loadSrv(); syncApi().then(render).then(deepLink);
 </script>
 <style>body{position:relative;z-index:0}#bgfx{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}#bgfx i{position:absolute;font-style:normal;opacity:.17;animation:bgf 14s ease-in-out infinite alternate}@keyframes bgf{from{transform:translateY(0) rotate(var(--r))}to{transform:translateY(-26px) rotate(calc(var(--r) + 14deg))}}@media(prefers-reduced-motion:reduce){#bgfx i{animation:none}}[data-theme=light] #bgfx i{opacity:.12}.chips button.on{background:#7c5cff!important;color:#fff!important}.spin{width:38px;height:38px;border:4px solid #ffffff33;border-top-color:#7c5cff;border-radius:50%;margin:0 auto;animation:spn .9s linear infinite}@keyframes spn{to{transform:rotate(360deg)}}
 /* ===== приветствие, зима, эффекты, достижения ===== */
@@ -1132,6 +1182,7 @@ body.wtr #app{margin-top:14px}
 @keyframes skl{to{background-position:-300% 0}}
 .ach{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ach .card{text-align:center;margin:0}
 .ach .on{border-color:#7c5cff88;box-shadow:0 6px 20px #7c5cff33}.ach .off{opacity:.45;filter:grayscale(1)}
+.vf{margin-left:6px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:700;color:#06240f;background:linear-gradient(90deg,#34d399,#a7f3d0)}.drw{margin-top:12px}
 </style>
 <script>(function(){try{var E=["🐸","⭐","✨","🧸","💎","🪙","🔮","🌙","💜","🎮","🐸","⭐"],d=document.createElement("div");d.id="bgfx";for(var i=0;i<22;i++){var e=document.createElement("i");e.textContent=E[i%E.length];e.style.cssText="left:"+((i*37)%94)+"%;top:"+((i*53)%92)+"%;font-size:"+(22+(i*7)%30)+"px;--r:"+((i*29)%50-25)+"deg;animation-delay:-"+((i%7)*2)+"s";d.appendChild(e)}document.body.appendChild(d)}catch(x){}})();</script>
 </body>
