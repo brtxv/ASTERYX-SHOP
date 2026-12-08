@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ASTERYX SHOP</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#0b0d1f;--sf:#151934;--sf2:#1d2247;--tx:#f2f3ff;--mu:#8f95c4;--ac:linear-gradient(135deg,#7c5cff,#29d3ff);--gold:#ffc94d;--gr:#2ecc71;--bl:#4c8dff;--rd:#ff5d73}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:radial-gradient(900px 400px at 85% -5%,#2a1f6b55,transparent),var(--bg);color:var(--tx);padding:14px 12px 150px;min-height:100vh}
+button{font-family:inherit;cursor:pointer}
+h1{font-size:24px;margin:2px 4px 14px;background:var(--ac);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.5px}
+h2{font-size:17px;margin:0 0 8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:var(--sf);border:1px solid #ffffff12;border-radius:16px;padding:12px;margin-bottom:10px}
+.item{position:relative;background:var(--sf);border:1px solid #ffffff12;border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.pic{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:56px;background:var(--sf2)}
+.pic img{width:100%;height:100%;object-fit:cover}
+.info{padding:10px;display:flex;flex-direction:column;gap:4px;flex:1}
+.name{font-size:14px;line-height:1.25}
+.price{font-weight:700;color:var(--gold)}
+.old{color:var(--mu);font-weight:400;font-size:12px;margin-right:4px}
+.sub{font-size:12px;color:var(--mu);line-height:1.35}
+.btn{border:0;border-radius:12px;padding:11px;font-size:15px;font-weight:600;background:var(--ac);color:#fff;width:100%}
+.btn.alt{background:var(--sf2);color:var(--tx)}
+.qty{display:flex;align-items:center;justify-content:space-between}
+.qty button{border:0;width:40px;height:38px;border-radius:11px;font-size:20px;background:var(--ac);color:#fff}
+.bar{height:6px;border-radius:4px;background:#ffffff1c;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),#ff9f43);border-radius:4px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.chip{font-size:12px;font-weight:700;padding:4px 10px;border-radius:12px}
+.chip.r{background:#ff5d7322;color:var(--rd)}.chip.g{background:#2ecc7122;color:var(--gr)}.chip.b{background:#4c8dff22;color:var(--bl)}
+.score{display:flex;gap:6px;margin:8px 0}
+.score button{flex:1;border:1px solid #ffffff1c;border-radius:10px;padding:10px 0;font-size:16px;font-weight:700;background:var(--sf2);color:var(--tx)}
+.score button.on{background:var(--ac);border-color:transparent}
+.hero{position:relative;aspect-ratio:1.2;border-radius:16px;overflow:hidden;margin-bottom:10px}
+.hero .pic{height:100%;aspect-ratio:auto}
+.back{border:0;background:none;color:var(--mu);font-size:15px;padding:4px 2px 10px}
+.ava{width:64px;height:64px;border-radius:50%;background:var(--ac);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;overflow:hidden}
+.ava img{width:100%;height:100%;object-fit:cover}
+.phero{background:var(--ac);border-radius:20px;padding:18px;margin-bottom:12px;color:#fff;display:flex;gap:14px;align-items:center;box-shadow:0 8px 24px #7c5cff44}
+.phero .ava{background:#ffffff33;flex:none}.phero b{font-size:18px}.phero .s{font-size:13px;opacity:.85}
+.phero .bal{margin-left:auto;text-align:right;font-size:12px;opacity:.95}.phero .bal b{display:block;font-size:20px}
+.mn{display:flex;align-items:center;gap:12px;background:var(--sf);border:1px solid #ffffff12;border-radius:16px;padding:13px 14px;margin-bottom:8px}
+.mn .ic{width:38px;height:38px;border-radius:12px;background:var(--sf2);display:flex;align-items:center;justify-content:center;font-size:19px;flex:none}
+.mn .t{flex:1;min-width:0}.mn .t b{display:block;font-size:15px}.mn .t span{font-size:12px;color:var(--mu)}.mn .ch{color:var(--mu);font-size:20px}
+[data-theme=light] .mn{border-color:#0000001a}
+.nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#10132bf2;backdrop-filter:blur(12px);border-top:1px solid #ffffff14;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}
+.nav button{flex:1;border:0;background:none;color:var(--mu);font-size:11px;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:2px}
+.nav button b{font-size:19px;font-weight:400}.nav button.on{color:#fff}.nav button.on b{filter:drop-shadow(0 0 6px #7c5cff)}
+.empty{text-align:center;color:var(--mu);padding:30px 10px;font-size:14px}
+.gap{display:flex;flex-direction:column;gap:8px}
+.inp{width:100%;border:1px solid #ffffff1c;border-radius:12px;padding:11px 12px;font-size:16px;background:var(--sf);color:var(--tx);outline:0;font-family:inherit}
+.tools{display:flex;gap:8px;margin-bottom:10px}.tools .inp:last-child{width:46%}
+.chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px}
+.chips button{flex:none;border:1px solid #ffffff1c;border-radius:14px;padding:7px 13px;font-size:13px;background:var(--sf);color:var(--mu)}
+.chips button.on{background:var(--ac);color:#fff;border-color:transparent}
+.fav{position:absolute;top:6px;right:6px;width:34px;height:34px;border:0;border-radius:50%;background:#0b0d1fb3;color:#fff;font-size:18px;z-index:2}
+.fav.on{color:var(--rd)}
+.badges{position:absolute;top:8px;left:8px;display:flex;flex-direction:column;gap:4px;z-index:2}
+.badges span{font-size:11px;font-weight:800;padding:3px 8px;border-radius:9px;color:#fff;background:var(--rd)}
+.badges span.h{background:#ff9f43}
+.lk{color:var(--bl);font-weight:700}
+details{border-top:1px solid #ffffff12;padding:10px 0}details:first-of-type{border:0}
+summary{font-size:14px;font-weight:600;cursor:pointer}
+details div,.tx{font-size:14px;line-height:1.5;color:var(--mu);margin-top:6px}
+.tx li{margin-left:18px;margin-bottom:6px}
+textarea.inp{min-height:80px;resize:vertical}
+.adm .inp{margin-bottom:8px}.adm label{font-size:13px;color:var(--mu);display:flex;align-items:center;gap:8px;margin-bottom:8px}
+#ad{position:fixed;inset:0;z-index:50;background:#05061ad9;display:flex;align-items:center;justify-content:center;padding:24px;animation:fi .25s}
+.adc{position:relative;width:100%;max-width:340px;background:var(--sf);border:1px solid #ffffff1f;border-radius:20px;overflow:hidden}
+.adc img{width:100%;display:block;max-height:240px;object-fit:cover}
+.adt{padding:14px 16px 18px;font-size:14px;line-height:1.45;color:var(--mu)}.adt h2{color:var(--tx);margin-bottom:6px}
+.adx{position:absolute;top:8px;right:8px;width:32px;height:32px;border:0;border-radius:50%;background:#0b0d1fb3;color:#fff;font-size:16px;z-index:2}
+.adbar{height:4px;background:#ffffff1c}.adbar i{display:block;height:100%;background:var(--ac);animation:ab 5s linear forwards}
+@keyframes ab{from{width:100%}to{width:0}}@keyframes fi{from{opacity:0}to{opacity:1}}
+.bn{position:relative;border-radius:18px;overflow:hidden;margin-bottom:12px;background:var(--sf2)}
+.bt{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}.bt::-webkit-scrollbar{display:none}
+.bs{flex:0 0 100%;scroll-snap-align:start;position:relative;aspect-ratio:1.6;background:var(--ac)}
+.bs img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bs .cap{position:absolute;left:0;right:0;bottom:0;padding:34px 16px 22px;background:linear-gradient(transparent,#05061acc)}
+.cap b{display:block;font-size:19px;margin-bottom:2px}.cap span{font-size:13px;color:#e4e6ff;white-space:pre-line}
+.bg{position:absolute;left:12px;right:12px;bottom:9px;display:flex;gap:4px;z-index:3}
+.bg i{flex:1;height:3px;border-radius:2px;background:#ffffff55;overflow:hidden;position:relative}
+.bg i::after{content:"";position:absolute;inset:0;background:#fff;transform:scaleX(0);transform-origin:left}
+.bg i.d::after{transform:scaleX(1)}.bg i.a::after{animation:bf 5s linear forwards}@keyframes bf{to{transform:scaleX(1)}}
+.stat{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stat div{background:var(--sf);border:1px solid #ffffff12;border-radius:16px;padding:12px}
+.stat b{display:block;font-size:26px;background:var(--ac);-webkit-background-clip:text;background-clip:text;color:transparent}.stat span{font-size:12px;color:var(--mu)}
+.ib{border:0;border-radius:10px;padding:8px 10px;background:var(--sf2);color:var(--tx);font-size:15px;flex:none}.ib.r{color:var(--rd)}
+.li{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid #ffffff10}.li:first-of-type{border:0}
+.li .th{width:44px;height:44px;border-radius:10px;overflow:hidden;background:var(--sf2);display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}.li .th img{width:100%;height:100%;object-fit:cover}
+.li .mid{flex:1;min-width:0}.li .mid b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{font-size:11px;font-weight:700;padding:4px 10px;border-radius:12px;white-space:nowrap}
+[data-theme=light]{--bg:#f2f3fb;--sf:#fff;--sf2:#e9ebf8;--tx:#161a33;--mu:#6b7199}
+[data-theme=light] body{background:var(--bg)}
+[data-theme=light] .nav{background:#fffffff2;border-color:#0000001a}
+[data-theme=light] .nav button.on{color:#5b3df5}
+[data-theme=light] .card,[data-theme=light] .item,[data-theme=light] .stat div{border-color:#0000001a}
+[data-theme=light] .inp,[data-theme=light] .chips button,[data-theme=light] .score button{border-color:#0000001f}
+
+/* ===== живое оформление ===== */
+@keyframes up{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes aur{to{transform:translate(5%,-4%) scale(1.15)}}
+@keyframes hue{to{background-position:300% 0}}
+@keyframes bob{50%{transform:translateY(-4px)}}
+@keyframes shine{0%,55%{left:-60%}100%{left:130%}}
+@keyframes ring{0%{box-shadow:0 0 0 0 #7c5cff88}100%{box-shadow:0 0 0 30px #7c5cff00}}
+@keyframes glow{50%{box-shadow:0 0 14px #ff9f43aa}}
+body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;background:radial-gradient(520px 380px at 15% 8%,#7c5cff40,transparent),radial-gradient(480px 340px at 88% 55%,#29d3ff30,transparent),radial-gradient(440px 320px at 25% 98%,#ff5d7324,transparent);animation:aur 14s ease-in-out infinite alternate}
+[data-theme=light] body::before{opacity:.35}
+h1{background:linear-gradient(90deg,#7c5cff,#29d3ff,#a78bff,#7c5cff);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;animation:hue 8s linear infinite}
+.card,.item,.mn,.stat div{background:linear-gradient(160deg,#ffffff0d,#ffffff03),var(--sf);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.btn,.item,.mn,.chips button,.card{transition:transform .18s,box-shadow .25s,opacity .2s}
+.btn:active,.item:active,.mn:active,.chips button:active{transform:scale(.96)}
+.btn:not(.alt){position:relative;overflow:hidden;box-shadow:0 6px 20px #7c5cff44}
+.btn:not(.alt)::after{content:"";position:absolute;top:0;left:-60%;width:38%;height:100%;background:linear-gradient(100deg,transparent,#ffffff45,transparent);transform:skewX(-20deg);animation:shine 6s ease-in-out infinite}
+.item{box-shadow:0 6px 18px #0000002e}.item .pic img{transition:transform .5s}.item:active .pic img{transform:scale(1.08)}
+.badges span.h{animation:glow 2.2s infinite}.price{text-shadow:0 0 16px #ffc94d44}
+.bn{box-shadow:0 10px 30px #7c5cff33}
+#nav button.on b{display:inline-block;animation:bob 2.4s ease-in-out infinite;filter:drop-shadow(0 0 8px #7c5cffaa)}
+#app.in>*{animation:up .5s cubic-bezier(.2,.8,.2,1) both}
+#app.in>*:nth-child(2){animation-delay:.05s}#app.in>*:nth-child(3){animation-delay:.1s}#app.in>*:nth-child(4){animation-delay:.15s}#app.in>*:nth-child(n+5){animation-delay:.2s}
+#app.in .grid>*{animation:up .5s cubic-bezier(.2,.8,.2,1) both}#app.in .grid>*:nth-child(even){animation-delay:.07s}
+.lp{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.lp.pr{transform:scale(.96);opacity:.7}
+.wl{min-height:78vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:10px 18px}
+.wl .lg{font-size:60px;animation:bob 3s ease-in-out infinite}.wl .av{width:100px;height:100px;border-radius:50%;padding:3px;background:var(--ac);animation:ring 2.4s infinite}.wl .av .ava{width:100%;height:100%;font-size:40px;background:var(--sf2)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== оформление всего приложения ===== */
+@keyframes pulse{70%{box-shadow:0 0 0 7px #34d39900}100%{box-shadow:0 0 0 0 #34d39900}}
+h2{font-weight:700;letter-spacing:.2px}
+.inp{background:#ffffff0a;border-color:#ffffff22;transition:border-color .2s,box-shadow .2s}.inp:focus{border-color:#7c5cff;box-shadow:0 0 0 3px #7c5cff33}
+.chips button{transition:all .2s}.chips button.on{box-shadow:0 4px 14px #7c5cff66}
+.item{border-radius:20px}.item .name{font-weight:600}.item .info{padding:11px}.price{font-size:15px}
+.hero{border-radius:22px;box-shadow:0 12px 32px #0006}
+.card{border-radius:18px}.card.me{background:linear-gradient(135deg,#7c5cff55,#29d3ff33)}
+.qty{background:#ffffff0a;border-radius:13px;padding:3px}
+.nav{left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px));border-radius:24px;border:1px solid #ffffff1c;box-shadow:0 12px 34px #000a;padding:6px}
+.empty{border:1px dashed #ffffff22;border-radius:18px;margin:8px 0}
+details{background:linear-gradient(160deg,#ffffff0a,#ffffff03);border:1px solid #ffffff12;border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.stat b{font-size:24px}
+.onl{display:inline-flex;align-items:center;gap:7px;background:#34d39922;border:1px solid #34d39944;color:#6ee7b7;border-radius:20px;padding:5px 12px;font-size:12px;margin:-4px 0 10px}
+.onl i,.dot{width:8px;height:8px;border-radius:50%;background:#34d399;display:inline-block;animation:pulse 1.8s infinite}
+.dot.off{background:#8b8fb5;animation:none}
+.peer{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--mu);margin:-6px 2px 10px}
+.lv{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:2px 9px;border-radius:20px;background:linear-gradient(90deg,#7c5cff66,#29d3ff55);color:#fff;vertical-align:middle}
+.lvbar{height:8px;border-radius:6px;background:#ffffff14;overflow:hidden;margin-top:8px}.lvbar i{display:block;height:100%;background:var(--ac);border-radius:6px;transition:width .6s}
+[data-theme=light] .nav{background:#ffffffd9;border-color:#0000001a;box-shadow:0 10px 28px #0002}
+@keyframes shn{0%{transform:translateX(-130%) skewX(-20deg)}55%,100%{transform:translateX(260%) skewX(-20deg)}}
+@keyframes rise{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes glw{0%,100%{box-shadow:0 4px 14px #7c5cff22}50%{box-shadow:0 6px 26px #7c5cff66}}
+.card,.item,.mn{position:relative;overflow:hidden;animation:rise .5s cubic-bezier(.2,.8,.2,1) both;transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .3s,border-color .3s}
+.item:active,.card[data-ch]:active,.card[data-sl]:active,.mn:active{transform:scale(.97)}
+.item::after,.card[data-sl]::after,.card[data-ch]::after{content:"";position:absolute;top:0;left:0;width:40%;height:100%;background:linear-gradient(100deg,transparent,#ffffff26,transparent);transform:translateX(-130%) skewX(-20deg);animation:shn 9s ease-in-out infinite;pointer-events:none}
+.grid>*:nth-child(2){animation-delay:.05s}.grid>*:nth-child(3){animation-delay:.1s}.grid>*:nth-child(4){animation-delay:.15s}.grid>*:nth-child(5){animation-delay:.2s}.grid>*:nth-child(6){animation-delay:.25s}.grid>*:nth-child(n+7){animation-delay:.3s}
+.btn{position:relative;overflow:hidden;transition:transform .2s,box-shadow .3s}.btn:active{transform:scale(.96)}
+.btn:not(.alt){animation:none}
+.btn:not(.alt)::after{content:"";position:absolute;top:0;left:0;width:35%;height:100%;background:linear-gradient(100deg,transparent,#ffffff40,transparent);transform:translateX(-130%) skewX(-20deg);animation:shn 8s ease-in-out infinite;pointer-events:none}
+#nav button{transition:transform .25s,color .25s}#nav button.on{transform:translateY(-2px)}
+.chips button{transition:transform .2s,background .25s,box-shadow .25s}.chips button:active{transform:scale(.94)}.chips button.on{box-shadow:0 0 16px #7c5cff55}
+@keyframes crn{to{background-position:-200% 0}}
+@keyframes crg{0%,100%{box-shadow:0 0 8px #ff2d5566}50%{box-shadow:0 0 20px #ff2d55cc}}
+.crown{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.2px;color:#fff;vertical-align:middle;cursor:pointer;background:linear-gradient(110deg,#d4002a 0%,#ff4d6d 35%,#ff9a8b 50%,#ff4d6d 65%,#d4002a 100%);background-size:200% 100%;animation:crn 3.2s linear infinite,crg 2.4s ease-in-out infinite;text-shadow:0 1px 2px #0006}
+.crown::after{content:"";position:absolute;top:0;left:0;width:40%;height:100%;background:linear-gradient(100deg,transparent,#ffffff77,transparent);transform:translateX(-130%) skewX(-20deg);animation:shn 3s ease-in-out infinite;pointer-events:none}
+.cimg{max-width:100%;max-height:260px;border-radius:12px;margin-top:6px;display:block}.hrt{font-size:20px;color:#ff6b9d}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="nav" id="nav"></div>
+<script>
+/* ====== НАСТРОЙКИ: меняйте только этот блок ====== */
+const SHOP_NAME = "ASTERYX SHOP";
+const OWNER = "boxime";              // сюда приходят заказы
+const MANAGER = "asteryx_help";      // менеджер
+const ADMINS = ["boxime"];          // ники админов (без @, строчными)
+const ADMIN_IDS = [];               // числовые ID админов (виден в Профиле)
+const APP_VERSION = "5.4-orders";
+const REASONS = ["Случайно","Проверка","Передумал","Ошибся в товаре","Долго ждать","Другое"];
+const SUPPORT = "asteryx_support";   // помощник и заявки продавцов
+const CURRENCY = "₽";
+const CAT = "Звёзды Telegram";
+/* Поля товара (необязательные):
+   seller:"ник"  — продавец без @ (нет поля = товар магазина)
+   old:120       — старая цена, покажется зачёркнутой + значок скидки
+   hit:true      — значок «Хит»
+   about:"текст" — своё описание */
+const PRODUCTS = [
+  {id:1, name:"Telegram Stars 50⭐️",  price:90,  game:"Telegram", cat:"Stars", emoji:"⭐", img:"https://i.ibb.co/RGVsVQ6x/IMG-4955.png"},
+  {id:2, name:"Telegram Stars 75⭐️",  price:120, game:"Telegram", cat:"Stars", emoji:"⭐", img:"https://i.ibb.co/5Xg6hyXk/0-A17715-F-E4-DB-444-E-8031-0547-EA1-B6046.png"},
+  {id:3, name:"Telegram Stars 100⭐️", price:169, game:"Telegram", cat:"Stars", emoji:"⭐", img:"https://i.ibb.co/NgCwyBFP/IMG-4956.png"},
+  {id:4, name:"Telegram Stars 150⭐️", price:220, game:"Telegram", cat:"Stars", emoji:"⭐", img:"https://i.ibb.co/VYCxQJjH/IMG-4998.png"}
+];
+/* О продавцах: ключ — ник без @. Пример: SELLERS = {"nick":{about:"О продавце"}} */
+const SELLERS = {};
+/* Игры и разделы. Новые игры и разделы удобнее добавлять в Админ-панели */
+const GAMES = [{name:"Telegram", emoji:"✈️", img:"", sections:["Stars","Premium","Услуги"]}];
+const REJECTED_ORDERS = [];
+const BANNERS = [];   // баннеры на главной: {img, title, text, url}; удобнее добавлять в Админ-панели
+const GH_REPO = "brtxv/ASTERYX-SHOP";
+const DEFAULT_ABOUT = "Звёзды Telegram — внутренняя валюта мессенджера. Ими оплачивают цифровые товары, подарки и подписки в ботах и мини-приложениях, а также поддерживают авторов.";
+/* Отзывы (только настоящие). product: id товара или 0 для всех.
+   Пример: {product:1, name:"Имя", rating:5, text:"Текст", date:"12.12.2026"}, */
+const REVIEWS = [
+];
+/* Выполненные заказы: впишите номера из сообщений клиентов, например "A1B2C" */
+const DONE_ORDERS = [
+];
+/* Раздел «Инфо»: правьте тексты под себя */
+const HOW = ["Выберите товар в каталоге и добавьте в корзину.","Нажмите «Оформить заказ» — откроется чат с магазином с готовым текстом заказа.","Отправьте сообщение и дождитесь ответа. Оплата и получение согласуются в чате.","После выполнения заказ получит статус «Выполнено», и вы сможете оставить оценку."];
+const FAQ = [
+["Как получить товар?","После подтверждения оплаты в чате продавец передаёт товар. Следите за сообщениями в Telegram."],
+["Почему заказ «В процессе»?","Статус меняется вручную после выдачи товара, это может занять время."],
+["Что делать, если возникла проблема?","Напишите в чат поддержки (кнопка ниже) и укажите номер заказа из раздела «Заказы»."],
+["Как оставить оценку?","Оценка доступна после того, как заказ получил статус «Выполнено»."],
+["Как работает промокод?","Введите его в каталоге — он добавится в текст заказа, и менеджер применит скидку при проверке."],
+["Как стать продавцом?","Нажмите «Продать свой товар» в профиле или в этом разделе."]];
+const RULES = ["Продаются только цифровые товары и услуги, не нарушающие правила Telegram и законы.","Запрещены обман, поддельные отзывы и подмена товара.","Все споры решаются через поддержку, номер заказа обязателен.","Площадка вправе снять товар или закрыть продавцу доступ за нарушения."];
+const SELLER_TERMS = ["Заявка подаётся через «Продать свой товар»; площадка проверяет продавца и товар.","Продавец отвечает за описание, цену и своевременную выдачу товара.","В будущем площадка введёт комиссию с продаж. Размер и дату вступления мы сообщим заранее.","При выводе средств площадка удерживает комиссию 10%: из 1000 ₽ вы получите 900 ₽."];
+/* ================================================= */
+
+const tg = window.Telegram.WebApp;
+tg.ready(); tg.expand();
+let theme = "dark"; try{ theme = localStorage.getItem("theme") || (tg.colorScheme === "light" ? "light" : "dark"); }catch(e){}
+function applyTheme(){ document.documentElement.dataset.theme = theme; const c = theme === "light" ? "#f2f3fb" : "#0b0d1f"; try{ tg.setHeaderColor(c); tg.setBackgroundColor(c); }catch(e){} }
+applyTheme();
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString("ru-RU") + " " + CURRENCY;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const user = (tg.initDataUnsafe && tg.initDataUnsafe.user) || {};
+const API_URL = "https://159-194-232-144.sslip.io";   /* адрес API бота, например https://api.mysite.ru (пока пусто: баланс и отзывы отключены) */
+let SRVP = [], MYP = [], PF = {}, BANNED = "", RP = null;
+const RP_REASONS = [["scam","Мошенничество / не выдал товар"],["banned","Запрещённый товар"],["abuse","Оскорбления"],["other","Другое"]];
+let me = null, ptab = "me"; const SREV = []; let SORD = []; let ONLINE = 0, SLV = {}, peer = null, TOP = null, PM = "sber", WM = "card"; let WELCOMED = (() => { try{ return localStorage.getItem("welcomed") === "1"; }catch(e){ return false; } })();
+const api = (p, b) => fetch(API_URL + p, {method:b ? "POST" : "GET", headers:{"Content-Type":"application/json", "X-Init-Data":tg.initData || ""}, body:b ? JSON.stringify(b) : undefined}).then(r => r.json()).then(x => { if (x && x.banned && !BANNED){ BANNED = x.error || "Аккаунт заблокирован"; render(); } if (x && !x.error && b && /^\/api\/(seller_)?review$/.test(p)){ try{ localStorage.setItem("ach_rev", "1"); }catch(e){} setTimeout(checkAch, 400); } return x; });
+async function syncApi(){
+  if (!API_URL || !user.id || !WELCOMED) return;
+  try{
+    const [m, o, rv, sr, so, sl] = await Promise.all([api("/api/me"), api("/api/orders"), api("/api/reviews"), api("/api/seller_reviews"), api("/api/seller/orders"), api("/api/sellers")]);
+    if (!m.error) me = m;
+    SORD = so.orders || [];
+    ONLINE = m.online || ONLINE; SLV = {}; (sl.sellers || []).forEach(x => SLV[x.seller] = x);
+    const L = load();
+    (o.orders || []).forEach(x => {
+      if (HID.includes(x.id)) return;
+      let l = L.find(i => i.id === x.id);
+      if (!l){ l = {id:x.id, date:new Date(x.created * 1000).toLocaleString("ru-RU"), items:x.items, sum:x.total}; L.push(l); }
+      l.status = x.status; l.seller = x.seller || "";
+      if (x.status === "cancelled"){ l.cancelled = true; l.reason = x.reason; l.comment = x.comment; }
+      if (x.status === "done" && !DONE_ORDERS.includes(x.id)) DONE_ORDERS.push(x.id);
+      if (x.status === "rejected" && !REJECTED_ORDERS.includes(x.id)) REJECTED_ORDERS.push(x.id);
+    });
+    save(L);
+    for (let i = REVIEWS.length - 1; i >= 0; i--) if (REVIEWS[i].api) REVIEWS.splice(i, 1);
+    (rv.reviews || []).forEach(r => REVIEWS.push({...r, api:1}));
+    SREV.splice(0, SREV.length, ...(sr.reviews || []));
+    checkAch();
+  }catch(e){}
+}
+const sellerOrder = s => load().find(o => !o.cancelled && DONE_ORDERS.includes(o.id) && o.items.some(i => { const p = PRODUCTS.find(x => x.id === i.id); return p && (sellerOf(p) || "").toLowerCase() === s.toLowerCase(); }));
+function sellerRevH(sv){
+  if (!cur) return "";
+  return (API_URL && sellerOrder(cur) ? '<div class="card" style="margin-top:12px"><h2>Оцените продавца</h2><div class="score">' + [1,2,3,4,5].map(n => '<button data-s="' + n + '" class="' + (pick >= n ? "on" : "") + '">' + n + '</button>').join("") + '</div><textarea class="inp" id="srt" placeholder="Отзыв о продавце (необязательно)" style="margin-bottom:8px"></textarea><button class="btn" data-srate="' + esc(cur) + '">Отправить оценку</button></div>' : '') +
+    '<h2 style="margin:14px 2px 8px">Отзывы о продавце</h2>' + (sv.length ? sv.map(x => revCard(x)).join("") : '<div class="empty">Отзывов пока нет</div>');
+}
+function sendSellerReview(s){
+  if (!pick) return tg.showAlert("Выберите оценку от 1 до 5");
+  const od = sellerOrder(s); if (!od) return;
+  api("/api/seller_review", {order_id:od.id, seller:s, rating:pick, text:($("srt") || {}).value || ""}).then(r => { if (r.error) return tg.showAlert(r.error); tg.showAlert("Спасибо за оценку!"); pick = 0; syncApi().then(render); }).catch(() => tg.showAlert("Нет связи с магазином"));
+}
+function sendReview(p){
+  const od = load().find(o => !o.cancelled && DONE_ORDERS.includes(o.id) && o.items.some(i => i.id === p.id));
+  if (!od) return;
+  api("/api/review", {order_id:od.id, product_id:p.id, rating:pick, text:($("rt") || {}).value || ""}).then(r => { if (r.error) return tg.showAlert(r.error); tg.showAlert("Спасибо за отзыв!"); pick = 0; syncApi().then(render); }).catch(() => tg.showAlert("Нет связи с магазином"));
+}
+function balH(){
+  const h = (me && me.history) || [], er = me ? (me.earned || 0) : 0;
+  return '<h1>Баланс</h1><div class="card"><div class="sub">Ваш баланс</div><div style="font-size:30px;font-weight:800;margin:4px 0 12px">' + fmt(me ? me.balance : 0) + '</div>' +
+    (er ? '<div class="sub" style="margin-bottom:10px">💼 Доступно к выводу: ' + fmt(er) + '</div>' : '') +
+    (TOP ? (TOP.loading ? '<div class="card" style="text-align:center;padding:26px 10px"><div class="spin"></div><div class="sub" style="margin-top:12px">Готовим реквизиты…</div></div>' :
+      '<div class="card" style="background:linear-gradient(135deg,#7c5cff33,#29d3ff22)"><h2>Пополнение на ' + fmt(TOP.amount) + '</h2>' +
+      '<div class="sub" style="white-space:pre-wrap;margin:10px 0">' + esc(TOP.info || "Реквизиты не получены") + '</div>' +
+      '<div class="sub" style="margin:10px 0 6px">Переведите ровно ' + fmt(TOP.amount) + '. В комментарии к переводу укажите код заявки:</div>' +
+      '<div class="lv" style="font-size:17px;padding:8px 14px;display:inline-block">' + esc(TOP.code || "") + '</div>' +
+      '<div class="gap" style="margin-top:12px"><button class="btn" data-tpaid="1">✅ Я оплатил</button><button class="btn alt" data-tcancel="1">Отмена</button></div></div>') :
+      '<div class="sub" style="margin-bottom:6px">1. Выберите способ оплаты</div><div class="chips">' +
+      [["sber","🟢 Сбербанк"],["ozon","🔵 Ozon Банк"],["tbank","🟡 Т-Банк"]].map(m => '<button data-pm="' + m[0] + '"' + (PM == m[0] ? ' class="on"' : '') + '>' + m[1] + '</button>').join("") +
+      '</div><div class="sub" style="margin:10px 0 6px">2. Сумма (от 200 ₽)</div><input class="inp" id="ta" inputmode="numeric" placeholder="Сумма пополнения, от 200 ₽" style="margin-bottom:8px">' +
+      '<div class="chips">' + [200, 500, 1000, 3000].map(n => '<button data-tq="' + n + '">' + n + ' ₽</button>').join("") +
+      '</div><button class="btn" data-topup="1">Получить реквизиты</button>') + '</div>' +
+    (er ? '<div class="card"><h2>Вывод средств</h2><div style="background:#ffb34722;border-radius:10px;padding:8px 10px;margin-bottom:10px;font-size:13px;line-height:1.4">Комиссия при выводе — <b>10%</b>. Укажите сумму списания с заработка: из 1000 ₽ к выплате будет 900 ₽.</div>' +
+      '<input class="inp" id="wa" inputmode="numeric" placeholder="Сумма вывода, от 500 ₽" style="margin-bottom:8px"><div class="chips">' +
+      [["card","💳 На карту"],["crypto","🪙 Криптокошелёк"]].map(m => '<button data-wm="' + m[0] + '"' + (WM == m[0] ? ' class="on"' : '') + '>' + m[1] + '</button>').join("") +
+      '</div><input class="inp" id="wd" placeholder="' + (WM == "card" ? "Номер карты и банк" : "Адрес кошелька TON / Gram") + '" style="margin-bottom:8px">' +
+      '<div id="wp" class="sub" style="margin-bottom:8px;font-weight:700"></div><button class="btn" data-wd="1">Запросить вывод</button>' +
+      '<div class="sub" style="margin-top:6px">Сумма заявки резервируется до выплаты. Выводятся только деньги, заработанные на продажах.</div></div>' : '') +
+    '<div class="card"><h2>История</h2>' + (h.length ? h.map(x => '<div class="li"><div class="mid"><b>' + esc(x.note || "Операция") + '</b><span class="sub">' + new Date(x.created * 1000).toLocaleString("ru-RU") + '</span></div><b>' + (x.amount > 0 ? "+" : "") + fmt(x.amount) + '</b></div>').join("") : '<div class="sub">Операций пока нет</div>') + '</div>' +
+    (API_URL ? '' : '<div class="sub">Баланс заработает после подключения API бота.</div>');
+}
+const ostat = x => x.cancelled ? "closed" : DONE_ORDERS.includes(x.id) ? "done" : REJECTED_ORDERS.includes(x.id) ? "closed" : "progress";
+const myProducts = () => user.username ? PRODUCTS.filter(p => (sellerOf(p) || "").toLowerCase() === user.username.toLowerCase()) : [];
+let ofilter = null;
+let HID = load("hid");
+function delOrder(id){
+  const run = () => { HID.push(id); save(HID, "hid"); save(load().filter(x => x.id !== id)); tg.HapticFeedback && tg.HapticFeedback.notificationOccurred("success"); render(); };
+  tg.showConfirm ? tg.showConfirm("Удалить заказ №" + id + " из истории?", ok => { if (ok) run(); }) : run();
+}
+function clearOrders(){
+  const ids = load().filter(x => ostat(x) !== "progress").map(x => x.id); if (!ids.length) return;
+  const run = () => { HID.push(...ids); save(HID, "hid"); save(load().filter(x => !ids.includes(x.id))); render(); };
+  tg.showConfirm ? tg.showConfirm("Удалить " + ids.length + " завершённых заказов из истории? Активные заказы останутся.", ok => { if (ok) run(); }) : run();
+}
+function vWelcome(){
+  const nm = user.first_name || "";
+  if (!user.id) return '<div class="wl"><div class="lg">✨</div><h1>ASTERYX SHOP</h1><div class="sub">Откройте магазин через Telegram, чтобы войти.</div><button class="btn" data-ext="1">Открыть в Telegram</button></div>';
+  return '<div class="wl"><div class="av"><div class="ava">' + (user.photo_url ? '<img src="' + esc(user.photo_url) + '" alt="">' : esc((nm || "A")[0].toUpperCase())) + '</div></div><h1>ASTERYX SHOP</h1>' +
+    '<div style="font-size:19px;font-weight:700">Привет, ' + esc(nm || "друг") + '!</div><div class="sub" style="max-width:290px">Войдите через Telegram: мы получим только ваше имя и ник. Пароли и регистрация не нужны.</div>' +
+    '<button class="btn" style="max-width:320px" data-login="1">✈️ Подтвердить вход через Telegram</button></div>';
+}
+async function doLogin(){
+  const b = document.querySelector("[data-login]"), t0 = "✈️ Подтвердить вход через Telegram", bad = m => { if (b){ b.disabled = false; b.textContent = t0; } tg.showAlert(m); };
+  if (b){ b.disabled = true; b.textContent = "Входим…"; }
+  try{ const r = await api("/api/me"); if (r.error) return bad(r.error); me = r; }catch(e){ return bad("Нет связи с магазином"); }
+  try{ localStorage.setItem("welcomed", "1"); }catch(e){}
+  WELCOMED = true; tg.HapticFeedback && tg.HapticFeedback.notificationOccurred("success");
+  await syncApi(); go("catalog"); visitsRec(); showSplash();
+}
+function anim(){ const a = $("app"); a.classList.remove("in"); void a.offsetWidth; a.classList.add("in"); clearTimeout(anim.t); anim.t = setTimeout(() => a.classList.remove("in"), 900); }
+
+const mn = (at, ic, t, sub, badge) => '<div class="mn" ' + at + '><div class="ic">' + ic + '</div><div class="t"><b>' + t + '</b><span>' + sub + '</span></div>' + (badge ? '<span class="chip b">' + badge + '</span>' : '') + '<span class="ch">›</span></div>';
+const ofH = () => '<div class="chips">' + [["all","Все"],["progress","В процессе"],["done","Завершённые"]].map(c => '<button data-of="' + c[0] + '" class="' + ((ofilter || "all") === c[0] ? "on" : "") + '">' + c[1] + '</button>').join("") + '</div>' +
+  (load().some(x => ostat(x) !== "progress") ? '<div class="sub" style="margin:-4px 4px 10px">💡 Зажмите завершённый заказ, чтобы удалить его из истории</div><button class="btn alt" style="margin-bottom:12px" data-clr="1">🧹 Очистить завершённые</button>' : '');
+function vProfile(){
+  const L = load(), cnt = k => L.filter(x => ostat(x) === k).length, nm = user.first_name || "Гость", back = '<button class="back" data-pt="me">‹ Меню</button>';
+  if (ptab === "bal") return back + balH();
+  if (ptab === "prod"){
+    const m = myProducts(), sold = SORD.filter(x => x.status === "done");
+    return back + '<h1>Мои товары</h1><div class="stat"><div><b>' + m.length + '</b><span>Товаров</span></div><div><b>' + sold.length + '</b><span>Продано</span></div><div><b>' + SORD.filter(x => ["new","processing","delivered"].includes(x.status)).length + '</b><span>Активных заказов</span></div><div><b>' + fmt(sold.reduce((a, x) => a + x.total, 0)) + '</b><span>Выручка</span></div></div>' +
+      (m.length ? '<div class="grid">' + m.map(cardH).join("") + '</div>' : '<div class="empty">У вас пока нет товаров. Чтобы начать продавать, напишите в поддержку.</div><button class="btn" data-w="' + SUPPORT + '" data-t="Здравствуйте! Хочу продавать свой товар в ASTERYX SHOP.">Стать продавцом</button>');
+  }
+  if (ptab === "ach") return back + achH();
+  if (ptab === "set") return back + '<h1>Настройки</h1><div class="card row"><span>Тема оформления</span><button class="ib" data-th="1">' + (theme === "light" ? "🌙 Тёмная" : "☀️ Светлая") + '</button></div>' +
+    '<div class="card row"><span>❄️ Зимнее оформление</span><button class="ib" data-wtr="1">' + (WINTER ? "Выключить" : "Включить") + '</button></div>' +
+    '<div class="card"><div class="sub">Аккаунт</div><b>' + esc(nm) + '</b><div class="sub">' + (user.username ? '@' + esc(user.username) : 'Ник не указан') + (user.id ? ' · ID ' + user.id : '') + '</div>' +
+    (me ? '<div class="sub" style="margin-top:6px">В магазине с ' + new Date(me.created * 1000).toLocaleDateString("ru-RU") + '</div>' : '') + '</div>' +
+    '<div class="gap"><button class="btn alt" data-w="' + SUPPORT + '">Чат поддержки</button><button class="btn alt" data-w="' + MANAGER + '">Написать менеджеру</button></div>' +
+    '<div class="sub" style="text-align:center;margin-top:14px">Версия ' + APP_VERSION + ' · данные: ' + dataState + '</div>';
+  return '<div class="phero"><div class="ava">' + (user.photo_url ? '<img src="' + esc(user.photo_url) + '" alt="">' : esc(nm[0].toUpperCase())) + '</div><div><b>' + esc(nm) + '</b><div class="s">' + (user.username ? '@' + esc(user.username) : 'Ник не указан') + ' ' + lvH(user.username) + '</div></div><div class="bal">Баланс<b>' + fmt(me ? me.balance : 0) + '</b></div></div>' +
+    mn('data-pt="bal"', "💰", "Баланс", "Пополнение, вывод и история") +
+    mn('data-of="all"', "📦", "Мои заказы", "Все ваши покупки", L.length || "") +
+    mn('data-of="progress"', "⏳", "В процессе", "Ждут выполнения или подтверждения", cnt("progress") || "") +
+    mn('data-of="done"', "✅", "Завершённые", "Успешные сделки", cnt("done") || "") +
+    mn('data-pt="prod"', "🛍", "Мои товары", "Товары, продажи и выручка", myProducts().length || "") +
+    (SORD.length ? mn('data-of="all"', "💼", "Заказы покупателей", "Заказы на ваши товары", SORD.length) : "") +
+    mn('data-th="1"', "🎨", "Оформление", theme === "light" ? "Сейчас светлая тема" : "Сейчас тёмная тема") +
+    mn('data-pt="ach"', "🏆", "Достижения", achDone().length + " из " + ACH.length + " получено", achDone().length || "") +
+    mn('data-pt="set"', "⚙️", "Настройки", "Аккаунт и помощь") +
+    mn('data-w="' + SUPPORT + '"', "🛟", "Поддержка", "Написать в чат поддержки") +
+    (isAdmin ? mn('data-go="admin"', "🛠", "Админ-панель", "Управление магазином") + mn('data-go="modprod"', "📝", "Модерация товаров", "Заявки продавцов: полный просмотр") : mn('data-w="' + SUPPORT + '" data-t="Здравствуйте! Хочу продавать свой товар в ASTERYX SHOP. Что для этого нужно?"', "💎", "Продать свой товар", "Стать продавцом"));
+}
+const isAdmin = !!((user.username && ADMINS.includes(user.username.toLowerCase())) || (user.id && ADMIN_IDS.includes(user.id)));
+const cart = {};
+let view = "catalog", cur = null, pick = 0, q = "", sort = "def", cf = "all", favOnly = false, promo = "", cancelId = null, cReason = "", cComment = "", gm = null, dataState = "загрузка";
+
+function load(k){ try{ return JSON.parse(localStorage.getItem(k || "orders") || "[]"); }catch(e){ return []; } }
+function save(o, k){ try{ localStorage.setItem(k || "orders", JSON.stringify(o)); }catch(e){} }
+let favs = load("favs");
+const isFav = id => favs.includes(id);
+function toggleFav(id){ favs = isFav(id) ? favs.filter(x => x !== id) : favs.concat(id); save(favs, "favs"); tg.HapticFeedback && tg.HapticFeedback.selectionChanged(); render(); }
+function chat(u, t){
+  if (API_URL){
+    if ([MANAGER, SUPPORT, OWNER].includes(u)) return openThread("support:" + user.id);
+    return api("/api/chat/open", {seller:u}).then(r => r.error ? tg.showAlert(r.error) : openThread(r.thread)).catch(() => tg.showAlert("Нет связи с магазином"));
+  }
+  tg.openTelegramLink("https://t.me/" + u + (t ? "?text=" + encodeURIComponent(t) : ""));
+}
+let chats = [], thread = null, msgs = [];
+async function loadChats(){ if (!API_URL || !user.id) return; try{ const r = await api("/api/chats"); chats = r.chats || []; }catch(e){} }
+async function openThread(id){ if (!chats.find(c => c.id === id)) await loadChats(); thread = id; msgs = []; peer = null; curOrder = null; drwOpen = false; go("chat"); pollChat(); }
+const msgsH = () => msgs.length ? msgs.map(m => '<div class="card' + (m.mine ? ' me' : '') + '" style="' + (m.mine ? 'margin-left:36px' : 'margin-right:36px') + '"><div class="sub">' + esc(m.name) + (m.official ? CR : '') + ' · ' + new Date(m.created * 1000).toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit"}) + '</div><div style="white-space:pre-wrap;font-size:14px;margin-top:4px">' + msgBody(m.text) + '</div></div>').join("") : '<div class="empty">Сообщений пока нет</div>';
+const CR = '<span class="crown" data-crown="1">👑 Создатель</span>', crown = n => (n || "").toLowerCase() === OWNER.toLowerCase() ? CR : "";
+const prev = t => !t ? "Сообщений пока нет" : /^\[img:/.test(t) ? "📷 Фото" : /^\[file:/.test(t) ? "📎 Файл" : t;
+const msgBody = t => { const m = /^\[(img|file):([0-9a-f]{24}\.\w+)\|(.*)\]$/.exec(t || ""); if (!m){ const l = (t || "").trim(); if (/^https?:\/\/\S+$/.test(l) && /\.(png|jpe?g|webp|gif)(\?\S*)?$|ibb\.co|imgur\.com/i.test(l)){ const iu = fixImg(l); return '<img class="cimg" loading="lazy" referrerpolicy="no-referrer" src="' + esc(iu) + '" data-ol="' + esc(iu) + '" alt="">'; } return esc(t); } const u = API_URL + "/api/file/" + m[2]; return m[1] === "img" ? '<img class="cimg" loading="lazy" src="' + u + '" data-ol="' + u + '" alt="">' : '<span class="lk" data-ol="' + u + '">📎 ' + esc(m[3]) + '</span>'; };
+const toJpeg = f => new Promise((res, rej) => {
+  const u = URL.createObjectURL(f), im = new Image();
+  im.onload = () => { try{ const k = Math.min(1, 1400 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas"); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); c.toBlob(x => { URL.revokeObjectURL(u); x ? res(x) : rej(); }, "image/jpeg", 0.82); }catch(e){ rej(e); } };
+  im.onerror = rej; im.src = u;
+});
+async function sendFile(f){
+  if (!f || !thread) return;
+  const isImg = /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name || "");
+  let blob = f;
+  if (isImg && f.type !== "image/gif"){ try{ blob = await toJpeg(f); }catch(e){ blob = f; } }
+  if (blob.size > 8e6) return tg.showAlert("Файл больше 8 МБ");
+  const nm = (f.name || "photo").replace(/\.\w+$/, "") + (blob === f ? (f.name || "").replace(/^.*(\.\w+)$/, "$1") : ".jpg");
+  const fd = new FormData(); fd.append("thread", thread); fd.append("file", blob, nm);
+  let r;
+  try{ const x = await fetch(API_URL + "/api/chat/upload", {method:"POST", headers:{"X-Init-Data":tg.initData || ""}, body:fd}); r = await x.json().catch(() => ({error: x.status === 404 ? "Сервер бота ещё не обновлён (нужен новый bot.py)" : "Ошибка сервера (" + x.status + ")"})); }
+  catch(e){ r = {error:"Нет связи с сервером. Проверьте интернет"}; }
+  if (r.error) tg.showAlert(r.error);
+  pollChat();
+}
+let STAT = null, sq = "", sfo = false, FS = (() => { try{ return JSON.parse(localStorage.getItem("favsel") || "[]"); }catch(e){ return []; } })();
+function sellersListH(){
+  const names = [...new Set(PRODUCTS.map(sellerOf).filter(Boolean).map(x => x.toLowerCase()))].filter(n => n.includes(sq.toLowerCase().replace("@", "")) && (!sfo || FS.includes(n)));
+  return names.length ? names.map(n => { const v = SLV[n]; return '<div class="card" data-sl="' + esc(n) + '"><div class="row"><b>@' + esc(n) + crown(n) + '</b><span class="hrt" data-sfav="' + esc(n) + '">' + (FS.includes(n) ? "♥" : "♡") + '</span></div><div class="sub" style="margin-top:4px">' + (v ? v.icon + " " + v.level + " · сделок: " + v.deals + " · " + (v.online ? "🟢 в сети" : "⚪ не в сети") : "Продавец") + '</div></div>'; }).join("") : '<div class="empty">Ничего не найдено</div>';
+}
+function vSellers(){
+  return '<button class="back" data-go="catalog">‹ Каталог</button><h1>🏪 Продавцы</h1><div class="tools"><input class="inp" id="sq" placeholder="Поиск продавца" value="' + esc(sq) + '"></div><div class="chips"><button data-sfo="1" class="' + (sfo ? "on" : "") + '">♥ Избранные</button></div><div id="sl">' + sellersListH() + '</div>';
+}
+function vSStats(){
+  const s = STAT || {}, o = s.orders || {}, d = t => new Date(t * 1000).toLocaleDateString("ru-RU");
+  const li = (a, f) => a && a.length ? a.map(f).join("") : '<div class="sub">Пока пусто</div>';
+  return '<button class="back" data-go="profile">‹ Профиль</button><h1>📊 Статистика</h1>' + (!STAT ? '<div class="empty">Загрузка…</div>' :
+    '<div class="card"><div class="row"><span>Баланс</span><b class="price">' + fmt(s.balance || 0) + '</b></div><div class="row" style="margin-top:6px"><span>Заработано всего</span><b>' + fmt(s.earned || 0) + '</b></div></div>' +
+    '<div class="card"><div class="row"><span>Завершено сделок</span><b>' + (o.done || 0) + '</b></div><div class="row"><span>В работе</span><b>' + ((o.new || 0) + (o.processing || 0) + (o.delivered || 0)) + '</b></div><div class="row"><span>Споров и отмен</span><b>' + ((o.problem || 0) + (o.cancelled || 0) + (o.rejected || 0)) + '</b></div><div class="row"><span>Рейтинг</span><b>' + (s.rating ? "★ " + s.rating + " (" + s.reviews + ")" : "нет оценок") + '</b></div></div>' +
+    '<div class="card"><h2>Поступления</h2>' + li(s.sales, x => '<div class="row sub" style="color:var(--tx)"><span>' + esc(x.note) + ' · ' + d(x.created) + '</span><b style="color:#6ee7b7">+' + fmt(x.amount) + '</b></div>') + '</div>' +
+    '<div class="card"><h2>Выплаты</h2>' + li(s.payouts, x => '<div class="row sub" style="color:var(--tx)"><span>' + d(x.created) + ' · ' + esc(x.status) + '</span><b>' + fmt(x.amount) + '</b></div>') + '</div>');
+}
+function vChats(){
+  return '<h1>Чаты</h1>' + (isAdmin ? '<div class="tools"><input class="inp" id="on" placeholder="🔎 Номер заказа (например A1B2C3)"><button class="btn" style="width:90px" data-ofind="1">Найти</button></div>' : '') + (!API_URL ? '<div class="empty">Чаты заработают после подключения API бота.</div>' : chats.length ? chats.map(c => '<div class="card" data-ch="' + esc(c.id) + '"><div class="row"><b>' + esc(c.title) + '</b>' + (c.unread ? '<span class="chip r">' + c.unread + '</span>' : '') + '</div><div class="sub" style="margin-top:4px">' + esc(prev(c.last)) + '</div></div>').join("") : '<div class="empty">Загрузка…</div>');
+}
+function vChat(){
+  const c = chats.find(x => x.id === thread) || {title:"Чат"};
+  return '<button class="back" data-go="chats">‹ Чаты</button><h1>' + esc(c.title) + '</h1><div class="peer" id="peer">' + peerH() + '</div><div id="msgs">' + msgsH() + '</div><div id="ord">' + ordH() + '</div>' +
+    (c.readonly ? '' : '<div class="tools" style="position:fixed;left:12px;right:12px;bottom:calc(64px + env(safe-area-inset-bottom,0px));background:var(--bg);padding:6px 0;margin:0"><label class="btn alt" style="width:52px;padding:0;display:flex;align-items:center;justify-content:center;font-size:20px">📎<input type="file" id="fi" hidden accept="image/*,.pdf,.txt,.zip"></label><input class="inp" id="mi" placeholder="' + (thread && thread.startsWith('notify:') ? '📢 Рассылка всем пользователям' : 'Сообщение') + '"><button class="btn" style="width:70px" data-send="1">➤</button></div>');
+}
+async function pollChat(){
+  if (view !== "chat" || !thread) return;
+  try{ const r = await api("/api/chat?thread=" + encodeURIComponent(thread)); if (r.error && !msgs.length){ tg.showAlert("Чат не найден или нет доступа"); go("chats"); return; } if (r.messages){ const n = msgs.length; msgs = r.messages; peer = r.peer || null; curOrder = r.order || null; const od = $("ord"); if (od){ od.innerHTML = ordH(); bind(od); } const pe = $("peer"); if (pe) pe.innerHTML = peerH(); const e = $("msgs"); if (e && n !== msgs.length){ e.innerHTML = msgsH(); bind(e); scrollTo(0, document.body.scrollHeight); } } }catch(e){}
+}
+let curOrder = null, drwOpen = false, MODL = null, rejId = 0;
+function ordH(){
+  const o = curOrder; if (!o) return "";
+  const lbl = {new:"Новый", processing:"В работе", delivered:"Выдан", done:"Выполнен", rejected:"Отклонён", cancelled:"Отменён", problem:"⚠️ Проблема"};
+  let b = "";
+  if (o.role === "buyer" && (o.status === "processing" || o.status === "delivered")) b += '<button class="btn" data-ca="confirm">✅ Подтвердить получение</button><button class="btn alt" data-ca="problem">⚠️ Сообщить о проблеме</button>';
+  if (o.role === "seller" && o.status === "new") b += '<button class="btn" data-ca="take">▶️ Взять в работу</button>';
+  if (o.role === "seller" && o.status === "processing") b += '<button class="btn" data-ca="done">✅ Заказ выполнен</button>';
+  if (o.role === "admin" && o.status === "problem") b += '<button class="btn" data-ca="a_done">✅ Выдать деньги продавцу</button><button class="btn alt" data-ca="a_no">❌ Вернуть деньги покупателю</button>';
+  return '<div class="card drw"><div class="row" data-drw="1" style="cursor:pointer"><b>📦 Заказ №' + o.id + ' · ' + (lbl[o.status] || o.status) + '</b><span>' + (drwOpen ? "▲" : "▼") + '</span></div>' +
+    (drwOpen ? '<div class="sub" style="margin:6px 0 10px">Сумма: ' + fmt(o.total) + '</div><div class="gap">' + (b || '<div class="sub">Сейчас действий нет</div>') + '</div>' : '') + '</div>';
+}
+function chatAct(a){
+  const o = curOrder; if (!o) return;
+  const M = {confirm:["/api/confirm", {id:o.id}, "Подтвердить получение заказа?"], problem:["/api/problem", {id:o.id}, "Сообщить о проблеме по заказу №" + o.id + "? Деньги будут заморожены, поддержка зайдёт в этот чат."],
+    take:["/api/seller/take", {id:o.id}, ""], done:["/api/seller/done", {id:o.id}, "Отметить заказ выполненным?"],
+    a_done:["/api/admin/status", {id:o.id, status:"done"}, "Выдать деньги продавцу?"], a_no:["/api/admin/status", {id:o.id, status:"rejected"}, "Вернуть деньги покупателю?"]}[a];
+  if (!M) return;
+  const run = () => api(M[0], M[1]).then(r => { if (r.error) return tg.showAlert(r.error); if (a === "confirm"){ confetti(); hap("success"); toast("🎉 Сделка завершена!"); } syncApi(); pollChat(); }).catch(() => tg.showAlert("Нет связи с магазином"));
+  M[2] && tg.showConfirm ? tg.showConfirm(M[2], ok => { if (ok) run(); }) : run();
+}
+function modSend(a, id, reason){
+  api("/api/admin/product", {id:+id, action:a, reason}).then(r => { if (r.error) return tg.showAlert(r.error); MODL = (MODL || []).filter(p => p.pid !== +id); rejId = 0; render(); toast(a === "ok" ? "✅ Товар одобрен" : "Товар отклонён"); loadSrv(); }).catch(() => tg.showAlert("Нет связи с магазином"));
+}
+function vModProd(){
+  return '<button class="back" data-go="profile">‹ Профиль</button><h1>📝 Модерация товаров</h1>' + (MODL === null ? '<div class="empty">Загрузка…</div>' : MODL.length ? MODL.map(p => { const i = p.info || {};
+    return '<div class="card"><div class="row"><b>№' + p.pid + ' · ' + esc(p.name) + '</b><b class="price">' + fmt(p.price) + '</b></div><div class="sub" style="margin:4px 0">' + esc(p.game) + ' / ' + esc(p.cat) + '</div>' +
+      '<div style="white-space:pre-wrap;font-size:14px;margin:8px 0">' + esc(p.about) + '</div>' +
+      '<div class="sub">Продавец @' + esc(p.seller) + ' ' + (i.icon || "") + ' ' + esc(i.level || "") + ' · сделок: ' + (i.deals || 0) + ' · рейтинг: ' + (i.rating || "нет") + ' · одобрено товаров: ' + (i.approved || 0) + ', отклонено: ' + (i.rejected || 0) + (i.since ? ' · на платформе с ' + new Date(i.since * 1000).toLocaleDateString("ru-RU") : '') + '</div>' +
+      '<div class="gap" style="margin-top:10px"><button class="btn" data-mp="ok:' + p.pid + '">✅ Одобрить</button><button class="btn alt" data-mp="no:' + p.pid + '">❌ Отклонить с причиной</button><button class="btn alt" data-mc="' + esc(p.seller) + '">💬 Написать продавцу</button></div>' +
+      (rejId === p.pid ? '<div style="margin-top:10px"><div class="chips">' + ["Неполное описание", "Нарушает правила", "Запрещённый товар", "Подозрение на обман"].map(x => '<button data-mrc="' + x + '">' + x + '</button>').join("") + '</div><textarea class="inp" id="mrt" placeholder="Причина (её увидит продавец)" style="margin:8px 0"></textarea><button class="btn" data-mr="' + p.pid + '">Отправить отказ</button></div>' : '') + '</div>'; }).join("") : '<div class="empty">Заявок на проверке нет 🎉</div>');
+}
+function deepLink(){
+  try{ const q = new URLSearchParams(location.search), o = q.get("o"), m = q.get("mod"), d = q.get("dmn");
+    if (o) openThread("order:" + o.toUpperCase()); else if (m && isAdmin) go("modprod"); else if (d) chat(d);
+  }catch(e){}
+}
+async function doSend(t, i){
+  if (i) i.value = "";
+  try{ const r = await api("/api/chat/send", {thread, text:t}); if (r.error) tg.showAlert(r.error); else if (r.sent) tg.showAlert("Рассылка запущена: " + r.sent + " получателей"); }catch(e){ tg.showAlert("Нет связи с магазином"); }
+  pollChat();
+}
+async function sendMsg(){
+  const i = $("mi"), t = i ? i.value.trim() : ""; if (!t) return;
+  if (thread && thread.startsWith("notify:") && tg.showConfirm) return tg.showConfirm("Отправить это сообщение ВСЕМ пользователям платформы?", ok => { if (ok) doSend(t, i); });
+  doSend(t, i);
+}
+setInterval(pollChat, 4000);
+setInterval(heartbeat, 30000);
+setInterval(() => { if (API_URL && view === "orders" && !cancelId) syncApi().then(() => { if (view === "orders" && !cancelId) render(); }); }, 10000);
+const total = () => PRODUCTS.reduce((s, p) => s + (cart[p.id] || 0) * p.price, 0);
+const revs = id => REVIEWS.filter(r => !id || !r.product || r.product === id);
+const avg = a => a.length ? a.reduce((s, r) => s + r.rating, 0) / a.length : 0;
+const meter = v => '<div class="bar"><i style="width:' + (v / 5 * 100) + '%"></i></div>';
+const bought = id => load().some(o => !o.cancelled && DONE_ORDERS.includes(o.id) && o.items.some(i => i.id === id));
+const fixImg = u => {
+  u = (u || "").trim(); if (!u) return "";
+  u = u.replace(/^http:\/\//i, "https://");
+  let m = u.match(/drive\.google\.com\/file\/d\/([\w-]+)/) || u.match(/drive\.google\.com\/open\?id=([\w-]+)/);
+  if (m) return "https://lh3.googleusercontent.com/d/" + m[1];
+  m = u.match(/^https:\/\/(?:www\.)?imgur\.com\/(\w+)$/); if (m) return "https://i.imgur.com/" + m[1] + ".jpg";
+  m = u.match(/^https:\/\/github\.com\/([^\/]+\/[^\/]+)\/blob\/(.+)$/); if (m) return "https://raw.githubusercontent.com/" + m[1] + "/" + m[2];
+  if (/dropbox\.com/.test(u)) return u.replace("www.dropbox.com", "dl.dropboxusercontent.com").replace(/[?&]dl=0/, "");
+  return u;
+};
+const checkImg = u => new Promise(r => { const i = new Image(), t = setTimeout(() => r(false), 10000); i.onload = () => { clearTimeout(t); r(true); }; i.onerror = () => { clearTimeout(t); r(false); }; i.referrerPolicy = "no-referrer"; i.src = u; });
+const pic = p => p.img ? '<img src="' + esc(fixImg(p.img)) + '" referrerpolicy="no-referrer" alt="" loading="lazy">' : p.emoji;
+const priceH = p => '<div class="price">' + (p.old ? '<s class="old">' + fmt(p.old) + '</s>' : '') + fmt(p.price) + '</div>';
+const isHit = p => p.hit || (revs(p.id).length >= 3 && avg(revs(p.id)) >= 4.5);
+const badges = p => (p.old || isHit(p)) ? '<div class="badges">' + (p.old ? '<span>−' + Math.round((1 - p.price / p.old) * 100) + '%</span>' : '') + (isHit(p) ? '<span class="h">🔥 Хит</span>' : '') + '</div>' : '';
+const favBtn = p => '<button class="fav ' + (isFav(p.id) ? "on" : "") + '" data-f="' + p.id + '">' + (isFav(p.id) ? "♥" : "♡") + '</button>';
+const gameOf = p => p.game || GAMES[0].name;
+const secs = g => { const G = GAMES.find(x => x.name === g); return [...new Set([...(G ? G.sections : []), ...PRODUCTS.filter(p => gameOf(p) === g).map(p => p.cat)])].filter(Boolean); };
+const secOpts = g => secs(g).map(x => '<option>' + esc(x) + '</option>').join("");
+const tokGet = () => { try{ return localStorage.getItem("ghtok") || ""; }catch(e){ return ""; } };
+const snap = () => ({products:PRODUCTS, reviews:REVIEWS.filter(r => !r.api), done:DONE_ORDERS, rejected:REJECTED_ORDERS, games:GAMES, banners:BANNERS});
+function mergeSrv(){ SRVP.forEach(p => { if (!PRODUCTS.some(x => x.id === p.id)) PRODUCTS.push(p); }); }
+function loadSrv(){ if (!API_URL) return Promise.resolve(); return api("/api/products").then(x => { if (!x.products) return; for (let i = PRODUCTS.length - 1; i >= 0; i--) if (PRODUCTS[i].srv) PRODUCTS.splice(i, 1); SRVP = x.products; mergeSrv(); if (view === "catalog") render(); }).catch(() => {}); }
+function loadMyP(){ return api("/api/my/products").then(x => { MYP = x.products || []; }).catch(() => {}); }
+function applyData(d){
+  if (!d) return;
+  setTimeout(mergeSrv, 0);
+  if (Array.isArray(d.products)) PRODUCTS.splice(0, PRODUCTS.length, ...d.products);
+  if (Array.isArray(d.reviews)) REVIEWS.splice(0, REVIEWS.length, ...d.reviews);
+  if (Array.isArray(d.done)) DONE_ORDERS.splice(0, DONE_ORDERS.length, ...d.done);
+  if (Array.isArray(d.rejected)) REJECTED_ORDERS.splice(0, REJECTED_ORDERS.length, ...d.rejected);
+  if (Array.isArray(d.games) && d.games.length) GAMES.splice(0, GAMES.length, ...d.games);
+  if (Array.isArray(d.banners)) BANNERS.splice(0, BANNERS.length, ...d.banners);
+  else if (d.ad && (d.ad.title || d.ad.img || d.ad.text)) BANNERS.splice(0, BANNERS.length, {img:d.ad.img, title:d.ad.title, text:d.ad.text});
+}
+const sellerOf = p => p.seller || null;
+
+function change(id, d){
+  cart[id] = Math.max(0, (cart[id] || 0) + d);
+  if (!cart[id]) delete cart[id];
+  tg.HapticFeedback && tg.HapticFeedback.selectionChanged();
+  render();
+}
+function go(v, id){ view = v; cur = id || null; pick = 0; cancelId = null; render(); anim(); window.scrollTo(0, 0); if (v === "profile") syncApi().then(() => { if (view === "profile") render(); }); if (v === "chats") loadChats().then(() => { if (view === "chats") render(); }); if (v === "myprod") loadMyP().then(() => { if (view === "myprod") render(); }); if (v === "catalog") loadSrv(); }
+
+function qtyBlock(p){
+  const n = cart[p.id] || 0;
+  return n ? '<div class="qty"><button data-c="' + p.id + '" data-d="-1">−</button><b>' + n + '</b><button data-c="' + p.id + '" data-d="1">+</button></div>'
+           : '<button class="btn" data-c="' + p.id + '" data-d="1">В корзину</button>';
+}
+function revCard(r, withProd){
+  const p = PRODUCTS.find(x => x.id === r.product);
+  return '<div class="card"><div class="row"><b>' + esc(r.name) + '</b><b>' + r.rating + '/5</b></div>' + meter(r.rating) +
+    (withProd && p ? '<div class="sub" style="margin-top:6px">' + p.name + '</div>' : '') +
+    '<div style="margin-top:8px;font-size:14px;line-height:1.4">' + esc(r.text) + '</div>' +
+    (r.date ? '<div class="sub" style="margin-top:6px">' + esc(r.date) + '</div>' : '') + '</div>';
+}
+function cardH(p){
+  const a = avg(revs(p.id));
+  return '<div class="item">' + badges(p) + favBtn(p) + '<div class="pic" data-o="' + p.id + '">' + pic(p) + '</div>' +
+    '<div class="info"><div class="name" data-o="' + p.id + '">' + p.name + '</div>' +
+    (a ? '<div class="sub">★ ' + a.toFixed(1) + ' / 5</div>' : '') + priceH(p) + '<div style="margin-top:6px">' + qtyBlock(p) + '</div></div></div>';
+}
+function listH(){
+  let l = PRODUCTS.filter(p => (!gm || gameOf(p) === gm) && (cf === "all" || p.cat === cf) && (!favOnly || isFav(p.id)) && (!q || (p.name + " " + p.cat + " " + gameOf(p)).toLowerCase().includes(q.toLowerCase())));
+  if (sort === "up") l.sort((a, b) => a.price - b.price);
+  if (sort === "down") l.sort((a, b) => b.price - a.price);
+  if (sort === "rate") l.sort((a, b) => avg(revs(b.id)) - avg(revs(a.id)));
+  const grid = a => '<div class="grid">' + a.map(cardH).join("") + '</div>';
+  if (gm && cf === "all" && !q && !favOnly) return secs(gm).map(sc => { const a = l.filter(p => p.cat === sc); return '<h2 style="margin:12px 2px 8px">' + esc(sc) + '</h2>' + (a.length ? grid(a) : '<div class="sub" style="margin:0 2px 10px">Скоро появится</div>'); }).join("") || '<div class="empty">Пока пусто</div>';
+  return l.length ? grid(l) : '<div class="empty">' + (favOnly ? "В избранном пока пусто" : "Ничего не найдено") + '</div>';
+}
+function gamesH(){
+  return '<div class="grid">' + GAMES.map(g => '<div class="item" data-gm="' + esc(g.name) + '"><div class="pic">' + (g.img ? '<img src="' + esc(fixImg(g.img)) + '" referrerpolicy="no-referrer" alt="" loading="lazy">' : esc(g.emoji || "🎮")) + '</div><div class="info"><div class="name"><b>' + esc(g.name) + '</b></div><div class="sub">Товаров: ' + PRODUCTS.filter(p => gameOf(p) === g.name).length + '</div></div></div>').join("") + '</div>';
+}
+const homeNow = () => !gm && !q && !favOnly;
+const bannerH = () => BANNERS.length ? '<div class="bn" id="bn"><div class="bt" id="bt">' + BANNERS.map((b, n) => '<div class="bs"' + (b.url ? ' data-bu="' + n + '"' : '') + '>' + (b.img ? '<img src="' + esc(fixImg(b.img)) + '" referrerpolicy="no-referrer" alt="" onerror="this.style.display=\'none\'">' : '') + ((b.title || b.text) ? '<div class="cap"><b>' + esc(b.title || "") + '</b><span>' + esc(b.text || "") + '</span></div>' : '') + '</div>').join("") + '</div>' + (BANNERS.length > 1 ? '<div class="bg">' + BANNERS.map(() => '<i></i>').join("") + '</div>' : '') + '</div>' : '';
+const bodyH = () => homeNow() ? gamesH() : listH();
+let bTimer = null;
+function initBanner(){
+  clearInterval(bTimer);
+  const t = $("bt"); if (!t) return;
+  const segs = [...$("bn").querySelectorAll(".bg i")], n = segs.length; let idx = 0;
+  const wd = () => t.clientWidth || 1;
+  const mark = k => { idx = k; segs.forEach((e, m) => e.className = m < k ? "d" : m === k ? "a" : ""); };
+  mark(0); if (n < 2) return;
+  const arm = () => { clearInterval(bTimer); bTimer = setInterval(() => t.scrollTo({left:((idx + 1) % n) * wd(), behavior:"smooth"}), 5000); };
+  t.onscroll = () => { const k = Math.round(t.scrollLeft / wd()); if (k !== idx){ mark(k); arm(); } };
+  arm();
+}
+function refresh(){
+  $("list").innerHTML = bodyH(); bind($("list"));
+  $("bnw").innerHTML = homeNow() ? bannerH() : ""; bind($("bnw")); initBanner();
+}
+function vCatalog(){
+  const sc = gm ? secs(gm) : [];
+  return (gm ? '<button class="back" data-gmback="1">‹ Все игры</button>' : '') + '<h1>' + (gm ? esc(gm) : '⭐ ' + SHOP_NAME) + '</h1>' + onlH() + '<div class="tools"><input class="inp" id="q" placeholder="Поиск" value="' + esc(q) + '"><select class="inp" id="so">' +
+    [["def","По умолчанию"],["up","Цена ↑"],["down","Цена ↓"],["rate","По рейтингу"]].map(o => '<option value="' + o[0] + '"' + (sort === o[0] ? " selected" : "") + '>' + o[1] + '</option>').join("") + '</select></div><div id="bnw">' + (homeNow() ? bannerH() : '') + '</div>' +
+    '<div class="chips">' + (sc.length ? '<button data-cf="all" class="' + (cf === "all" && !favOnly ? "on" : "") + '">Все</button>' + sc.map(x => '<button data-cf="' + esc(x) + '" class="' + (cf === x && !favOnly ? "on" : "") + '">' + esc(x) + '</button>').join("") : '') +
+    '<button data-fo="1" class="' + (favOnly ? "on" : "") + '">♥ Избранное</button><button data-go="sellers">🏪 Продавцы</button></div><div id="list">' + bodyH() + '</div>' +
+    '<div class="card" style="margin-top:12px"><h2>🎟 Промокод</h2><input class="inp" id="pc" placeholder="Введите промокод" value="' + esc(promo) + '"><div class="sub" style="margin-top:6px">Код добавится в заказ, менеджер применит скидку при проверке.</div></div>';
+}
+function vProduct(){
+  const p = PRODUCTS.find(x => x.id === cur), r = revs(p.id), a = avg(r), seller = sellerOf(p);
+  let h = '<button class="back" data-go="catalog">‹ Каталог</button><div class="hero">' + badges(p) + favBtn(p) + '<div class="pic">' + pic(p) + '</div></div>' +
+    '<div class="card"><h2>' + p.name + '</h2><div style="font-size:20px">' + priceH(p) + '</div>' +
+    (a ? '<div class="sub" style="margin-top:6px">Оценка ' + a.toFixed(1) + ' / 5 · отзывов: ' + r.length + '</div>' + meter(a) : '') +
+    '<div class="sub" style="margin-top:10px">Продавец: <span class="lk" data-sl="' + esc(seller || "") + '">' + (seller ? '@' + esc(seller) : SHOP_NAME) + ' ›</span> ' + lvH(seller) + '</div>' +
+    '<div class="gap" style="margin-top:12px">' + qtyBlock(p) +
+    '<button class="btn alt" data-w="' + (seller || MANAGER) + '">Написать продавцу</button></div></div>' +
+    '<div class="card"><h2>Описание</h2><div style="font-size:14px;line-height:1.5;white-space:pre-line">' + esc(p.about || DEFAULT_ABOUT) + '</div></div><button class="btn alt" style="margin-bottom:10px" data-rep="product|' + p.id + '">🚩 Пожаловаться на товар</button>';
+  if (bought(p.id)) h += '<div class="card"><h2>Оцените товар</h2><div class="score">' +
+    [1,2,3,4,5].map(n => '<button data-s="' + n + '" class="' + (pick >= n ? "on" : "") + '">' + n + '</button>').join("") +
+    '</div><textarea class="inp" id="rt" placeholder="Ваш отзыв (необязательно)" style="margin-bottom:8px"></textarea><button class="btn" data-rate="' + p.id + '">Отправить оценку</button></div>';
+  return h + '<h2 style="margin:14px 2px 8px">Отзывы о товаре</h2>' + (r.length ? r.map(x => revCard(x)).join("") : '<div class="empty">Отзывов пока нет</div>');
+}
+function vSeller(){
+  const l = PRODUCTS.filter(p => sellerOf(p) === cur), ids = l.map(p => p.id);
+  const sv = SREV.filter(r => (r.seller || "") === (cur || "").toLowerCase()), rr = sv.length ? sv : REVIEWS.filter(r => ids.includes(r.product)), a = avg(rr), nm = cur ? '@' + cur : SHOP_NAME;
+  const info = (SELLERS[cur] && SELLERS[cur].about) || (cur ? "" : "Официальный магазин площадки.");
+  return '<button class="back" data-go="catalog">‹ Каталог</button><div class="card row" style="justify-content:flex-start;gap:14px"><div class="ava">' + esc((cur || SHOP_NAME)[0].toUpperCase()) + '</div><div><h2 style="margin:0">' + esc(nm) + '</h2>' +
+    '<div style="margin:4px 0">' + (cur ? lvH(cur) + ' <span class="sub">' + ((SLV[cur.toLowerCase()] || {}).online ? '🟢 в сети' : '⚪ не в сети') + '</span>' : '') + '</div><div class="sub">Товаров: ' + l.length + (a ? ' · оценка ★ ' + a.toFixed(1) + ' / 5 (' + rr.length + ')' : ' · оценок пока нет') + '</div></div></div>' +
+    (a ? '<div class="card"><div class="row"><b>Средняя оценка</b><b>' + a.toFixed(1) + ' / 5</b></div>' + meter(a) + '</div>' : '') +
+    lvCard(cur) + (info ? '<div class="card"><div style="font-size:14px;line-height:1.5;white-space:pre-line">' + esc(info) + '</div></div>' : '') +
+    '<button class="btn alt" style="margin-bottom:12px" data-w="' + (cur || MANAGER) + '">Написать продавцу</button>' + (cur ? '<button class="btn alt" style="margin-bottom:12px" data-rep="seller|' + esc(cur) + '">🚩 Пожаловаться на продавца</button>' : '') + '<h2 style="margin:4px 2px 8px">Товары продавца</h2><div class="grid">' + l.map(cardH).join("") + '</div>' + sellerRevH(sv);
+}
+function vReviews(){
+  const a = avg(REVIEWS);
+  return '<h1>Отзывы</h1>' + (REVIEWS.length ? '<div class="card"><div class="row"><h2>Средняя оценка</h2><b style="font-size:20px">' + a.toFixed(1) + ' / 5</b></div>' + meter(a) + '</div>' +
+    REVIEWS.map(x => revCard(x, true)).join("") : '<div class="empty">Отзывов пока нет.<br>Оценить товар можно после выполненного заказа.</div>');
+}
+function vOrders(){
+  const o = load().slice().reverse().filter(x => !ofilter || ostat(x) === ofilter);
+  return sellerOrdersH() + '<h1>Мои заказы</h1>' + ofH() + (o.length ? o.map(x => {
+    const done = DONE_ORDERS.includes(x.id) && !x.cancelled, rej = REJECTED_ORDERS.includes(x.id) && !x.cancelled && !done, S0 = {processing:["b","В работе"], delivered:["b","Ждёт вашего подтверждения"], problem:["r","Проблема"]}, st = (!x.cancelled && !done && !rej && S0[x.status]) || (x.cancelled ? ["r","Отменён"] : done ? ["g","Выполнено"] : rej ? ["r","Отклонён"] : ["b","В процессе"]);
+    const fin = done || rej || x.cancelled;
+    let h = '<div class="card' + (fin ? ' lp' : '') + '"' + (fin ? ' data-lp="' + x.id + '"' : '') + '><div class="row"><b>Заказ №' + x.id + '</b><span class="chip ' + st[0] + '">' + st[1] + '</span></div>' +
+      '<div class="sub" style="margin:4px 0 8px">' + esc(x.date) + '</div>' +
+      x.items.map(i => '<div class="row sub" style="color:var(--tx)"><span>' + esc(i.name) + ' × ' + i.qty + '</span><span>' + fmt(i.price * i.qty) + '</span></div>').join("") +
+      '<div class="row" style="margin-top:8px"><span>Итого</span><b class="price">' + fmt(x.sum) + '</b></div>' + (x.seller ? '<button class="btn alt" style="margin-top:10px" data-rep="order|' + x.id + '">🚩 Пожаловаться</button>' : '');
+    if (x.cancelled) h += '<div class="sub" style="margin-top:8px">Причина отмены: ' + esc(x.reason) + (x.comment ? ' — ' + esc(x.comment) : '') + '</div>';
+    else if (!done && !rej && !["delivered","problem"].includes(x.status)) h += cancelId === x.id
+      ? '<div style="margin-top:12px"><b style="font-size:14px">Причина отмены</b><div class="chips" style="flex-wrap:wrap;margin:8px 0">' + REASONS.map(r => '<button data-cr="' + r + '" class="' + (cReason === r ? "on" : "") + '">' + r + '</button>').join("") +
+        '</div><textarea class="inp" id="cc" placeholder="Комментарий (обязателен для «Другое»)">' + esc(cComment) + '</textarea><div class="gap" style="margin-top:8px"><button class="btn" data-cok="' + x.id + '">Подтвердить отмену</button><button class="btn alt" data-cno="1">Назад</button></div></div>'
+      : '<button class="btn alt" style="margin-top:12px" data-cx="' + x.id + '">Отменить заказ</button>';
+    if (fin) h += '<button class="btn alt" style="margin-top:10px" data-del="' + x.id + '">🗑 Удалить из истории</button>';
+    if (!x.cancelled && x.seller && !done && !rej){
+      h += '<div class="sub" style="margin-top:10px">🔒 Оплата заморожена: продавец получит деньги после вашего подтверждения (или автоматически через 48 ч после «Выполнено»). Если продавец не возьмёт заказ за 12 ч, деньги вернутся сами.</div>';
+      if (x.status === "delivered") h += '<button class="btn" style="margin-top:12px" data-conf="' + x.id + '">✅ Подтвердить получение</button>';
+      h += '<button class="btn alt" style="margin-top:8px" data-oc="' + x.id + '">💬 Чат с продавцом</button>';
+      if (x.status === "processing" || x.status === "delivered") h += '<button class="btn alt" style="margin-top:8px" data-prob="' + x.id + '">⚠️ Сообщить о проблеме</button>';
+      if (x.status === "problem") h += '<button class="btn alt" style="margin-top:8px" data-w="' + MANAGER + '">🛟 Открыть чат поддержки</button>';
+    }
+    return h + '</div>';
+  }).join("") : '<div class="empty">Заказов пока нет</div>');
+}
+function cancelOrder(id){
+  const c = cComment.trim(), w = m => tg.showAlert ? tg.showAlert(m) : alert(m);
+  if (!cReason) return w("Выберите причину отмены");
+  if (cReason === "Другое" && !c) return w("Опишите причину в комментарии");
+  const o = load(), x = o.find(i => i.id === id); if (!x) return;
+  x.cancelled = true; x.reason = cReason; x.comment = c; save(o);
+  const t = "Отмена заказа №" + id + "\nПричина: " + cReason + (c ? "\nКомментарий: " + c : "") + (user.username ? "\nМой ник: @" + user.username : "");
+  cancelId = null; render(); API_URL ? api("/api/cancel", {id, reason:cReason, comment:c}).catch(() => {}) : chat(OWNER, t);
+}
+/* ===== приветствие, зима, эффекты, достижения ===== */
+const today = () => new Date().toISOString().slice(0, 10);
+const gDay = () => { const t = new Date().getHours(); return t < 5 ? "Доброй ночи" : t < 12 ? "Доброе утро" : t < 18 ? "Добрый день" : "Добрый вечер"; };
+let WINTER = (() => { try{ const f = localStorage.getItem("fx"); if (f) return f === "1"; }catch(e){} const d = new Date(), m = d.getMonth(); return m === 11 || (m === 0 && d.getDate() <= 15); })();
+function hap(t){ try{ if (tg.HapticFeedback) t ? tg.HapticFeedback.notificationOccurred(t) : tg.HapticFeedback.selectionChanged(); }catch(e){} }
+function showSplash(){
+  try{
+    if (!user.id || $("splash")) return;
+    const s = document.createElement("div"); s.id = "splash";
+    s.innerHTML = '<div class="lg">✨</div><div class="hi">Здравствуйте,</div><div class="nm">' + esc(user.first_name || "друг") + '</div><div class="sb">' + gDay() + ' · ' + esc(SHOP_NAME) + '</div>';
+    const off = () => { s.classList.add("out"); setTimeout(() => s.remove(), 650); };
+    s.onclick = off; document.body.appendChild(s); hap(); setTimeout(off, 2300);
+  }catch(e){}
+}
+function applyWinter(){
+  try{
+    document.body.classList.toggle("wtr", WINTER);
+    let s = $("snow"), g = $("garland");
+    if (!WINTER){ if (s) s.remove(); if (g) g.remove(); return; }
+    if (!s){
+      s = document.createElement("div"); s.id = "snow";
+      for (let i = 0; i < 26; i++){ const f = document.createElement("i"), z = 3 + (i * 7) % 5; f.style.cssText = "left:" + ((i * 41) % 100) + "%;width:" + z + "px;height:" + z + "px;--dx:" + ((i % 2 ? 1 : -1) * (14 + (i * 5) % 26)) + "px;animation-duration:" + (9 + (i * 3) % 9) + "s;animation-delay:-" + ((i * 2) % 11) + "s"; s.appendChild(f); }
+      document.body.appendChild(s);
+    }
+    if (!g){
+      g = document.createElement("div"); g.id = "garland";
+      const C = ["#ff4d6d", "#ffd166", "#06d6a0", "#4cc9f0", "#b388ff"];
+      for (let i = 0; i < 13; i++){ const b = document.createElement("i"); b.style.cssText = "--c:" + C[i % 5] + ";animation-delay:-" + ((i % 5) * .3) + "s"; g.appendChild(b); }
+      document.body.appendChild(g);
+    }
+  }catch(e){}
+}
+function toggleWinter(){ WINTER = !WINTER; try{ localStorage.setItem("fx", WINTER ? "1" : "0"); }catch(e){} applyWinter(); hap(); render(); }
+function confetti(){
+  try{
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+    const c = document.createElement("canvas"); c.id = "cf"; c.width = innerWidth; c.height = innerHeight; document.body.appendChild(c);
+    const x = c.getContext("2d"), C = ["#7c5cff", "#29d3ff", "#ffd166", "#ff4d6d", "#06d6a0", "#ffffff"], P = [];
+    for (let i = 0; i < 110; i++) P.push({x:c.width / 2, y:c.height * .35, vx:(Math.random() - .5) * 14, vy:-Math.random() * 13 - 3, s:5 + Math.random() * 6, r:Math.random() * 6, vr:(Math.random() - .5) * .4, c:C[i % C.length]});
+    const t0 = performance.now();
+    (function f(t){
+      const dt = t - t0; x.clearRect(0, 0, c.width, c.height);
+      P.forEach(p => { p.vy += .35; p.x += p.vx; p.y += p.vy; p.vx *= .99; p.r += p.vr; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.globalAlpha = Math.max(0, 1 - dt / 2600); x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); });
+      dt < 2600 ? requestAnimationFrame(f) : c.remove();
+    })(t0);
+  }catch(e){}
+}
+function toast(t){ try{ let e = $("toast"); if (!e){ e = document.createElement("div"); e.id = "toast"; document.body.appendChild(e); } e.textContent = t; void e.offsetWidth; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 3200); }catch(x){} }
+const skelH = () => '<div class="sk" style="height:34px;width:55%;margin-bottom:14px"></div><div class="sk" style="height:46px;margin-bottom:12px"></div><div class="grid">' + [1, 2, 3, 4].map(() => '<div class="sk"></div>').join("") + '</div>';
+const myNick = () => (user.username || "").toLowerCase();
+const myDeals = () => (SLV[myNick()] || {}).deals || 0;
+function visitsRec(){
+  try{
+    const v = load("visits"), t = today();
+    if (v[v.length - 1] !== t){
+      if (v.length && (Date.parse(t) - Date.parse(v[v.length - 1])) / 864e5 >= 7) localStorage.setItem("ach_back", "1");
+      v.push(t); save(v.slice(-40), "visits");
+    }
+    if (new Date().getHours() < 5) localStorage.setItem("ach_owl", "1");
+  }catch(e){}
+}
+const streak = () => { const v = load("visits"); let n = 0, d = Date.parse(today()); for (let i = v.length - 1; i >= 0; i--){ if (Date.parse(v[i]) === d){ n++; d -= 864e5; } else break; } return n; };
+const flag = k => { try{ return localStorage.getItem(k) === "1"; }catch(e){ return false; } };
+const ACH = [
+  ["buy1", "🛒", "Первая покупка", "Завершите первую сделку", () => load().some(x => ostat(x) === "done")],
+  ["buy10", "🔟", "10 сделок", "Завершите 10 сделок", () => load().filter(x => ostat(x) === "done").length + myDeals() >= 10],
+  ["rev", "⭐", "Критик", "Оставьте отзыв", () => flag("ach_rev")],
+  ["sell", "💼", "Продавец", "Завершите первую продажу", () => myDeals() >= 1],
+  ["top", "👑", "Топ-продавец", "30 завершённых продаж", () => myDeals() >= 30],
+  ["str3", "🔥", "3 дня подряд", "Заходите три дня подряд", () => streak() >= 3],
+  ["back", "🤝", "Вернулся через неделю", "Вернитесь после недели перерыва", () => flag("ach_back")],
+  ["owl", "🦉", "Ночная сова", "Загляните ночью", () => flag("ach_owl")],
+];
+const achDone = () => ACH.filter(a => { try{ return a[4](); }catch(e){ return false; } }).map(a => a[0]);
+function checkAch(){
+  try{
+    const have = achDone(), seen = load("ach_seen"), nw = have.filter(k => !seen.includes(k));
+    if (!nw.length) return;
+    save(have, "ach_seen");
+    if (seen.length){ const a = ACH.find(x => x[0] === nw[0]); toast("🏆 Достижение: " + a[2]); confetti(); hap("success"); }
+  }catch(e){}
+}
+function achH(){
+  const have = achDone();
+  return '<h1>Достижения</h1><div class="card"><div class="row"><b>' + have.length + ' из ' + ACH.length + '</b><span class="sub">получено</span></div><div class="lvbar"><i style="width:' + Math.round(have.length / ACH.length * 100) + '%"></i></div></div><div class="ach">' +
+    ACH.map(a => '<div class="card ' + (have.includes(a[0]) ? "on" : "off") + '"><div style="font-size:32px">' + a[1] + '</div><b style="display:block;font-size:14px;margin-top:4px">' + a[2] + '</b><span class="sub" style="font-size:12px">' + a[3] + '</span></div>').join("") + '</div>';
+}
+document.addEventListener("click", e => { try{ if (e.target.closest && e.target.closest(".btn,.item,.mn,.chips button,#nav button,.ib,.back,[data-sl],[data-ch]")) hap(); }catch(x){} }, true);
+const LEVELS = [[0,"🌱","Новичок"],[3,"🥉","Проверенный"],[10,"🥈","Надёжный"],[30,"🥇","Топ-продавец"],[100,"💎","Легенда"]];
+const lvH = n => { const v = SLV[(n || "").toLowerCase()]; return crown(n) + (v ? '<span class="lv">' + v.icon + ' ' + v.level + '</span>' + (v.verified ? '<span class="vf">✔ Проверен</span>' : '') : ''); };
+const lvCard = n => {
+  const v = SLV[(n || "").toLowerCase()]; if (!v) return "";
+  const i = LEVELS.reduce((a, l, k) => v.deals >= l[0] ? k : a, 0), nx = LEVELS[i + 1];
+  return '<div class="card"><div class="row"><b>' + v.icon + ' ' + v.level + '</b><span class="sub">Сделок: ' + v.deals + '</span></div>' +
+    (nx ? '<div class="lvbar"><i style="width:' + Math.min(100, Math.round((v.deals - LEVELS[i][0]) / (nx[0] - LEVELS[i][0]) * 100)) + '%"></i></div><div class="sub" style="margin-top:6px">До «' + nx[2] + '» осталось сделок: ' + (nx[0] - v.deals) + '</div>' : '<div class="sub" style="margin-top:6px">Максимальный уровень 🎉</div>') + '</div>';
+};
+const onlH = () => ONLINE ? '<div class="onl"><i></i>Сейчас онлайн: <b id="onl">' + ONLINE + '</b></div>' : '';
+const ago = t => { if (!t) return "не в сети"; const m = Math.floor((Date.now() / 1000 - t) / 60); return m < 1 ? "только что" : m < 60 ? "был(а) " + m + " мин назад" : m < 1440 ? "был(а) " + Math.floor(m / 60) + " ч назад" : "был(а) давно"; };
+const peerH = () => peer ? '<i class="dot' + (peer.online ? '' : ' off') + '"></i>' + (peer.online ? '<b style="color:#6ee7b7">В сети</b>' : ago(peer.seen)) : '';
+async function heartbeat(){ if (!API_URL || !WELCOMED) return; try{ const r = await api("/api/ping"); if (r.online){ ONLINE = r.online; const e = $("onl"); if (e) e.textContent = ONLINE; } }catch(e){} }
+const SST = {new:["b","Новый"], processing:["b","В работе"], delivered:["b","Ждёт подтверждения"], problem:["r","Проблема"], done:["g","Завершён"], rejected:["r","Отклонён"], cancelled:["r","Отменён"]};
+function sellerOrdersH(){
+  if (!SORD.length) return "";
+  return '<h1>Заказы покупателей</h1>' + SORD.map(x => {
+    const s = SST[x.status] || ["b", x.status], who = x.username ? "@" + x.username : (x.name || x.user_id);
+    let h = '<div class="card"><div class="row"><b>Заказ №' + x.id + '</b><span class="chip ' + s[0] + '">' + s[1] + '</span></div>' +
+      '<div class="sub" style="margin:4px 0 8px">Покупатель: ' + esc(who) + '</div>' +
+      x.items.map(i => '<div class="row sub" style="color:var(--tx)"><span>' + esc(i.name) + ' × ' + i.qty + '</span><span>' + fmt(i.price * i.qty) + '</span></div>').join("") +
+      '<div class="row" style="margin-top:8px"><span>Итого</span><b class="price">' + fmt(x.total) + '</b></div>';
+    if (x.status === "new") h += '<button class="btn" style="margin-top:12px" data-stake="' + x.id + '">⏳ Взять в работу</button>';
+    if (x.status === "processing") h += '<button class="btn" style="margin-top:12px" data-sdone="' + x.id + '">✅ Заказ выполнен</button>';
+    if (["new","processing","delivered"].includes(x.status)) h += '<div class="sub" style="margin-top:8px">' + (x.status === "delivered" ? "Ждём подтверждения покупателя. " : "") + 'Деньги придут на баланс после подтверждения получения (или автоматически через 48 ч после «Выполнено»)</div>';
+    if (x.status === "problem") h += '<div class="sub" style="margin-top:8px">Покупатель сообщил о проблеме — разбирается поддержка</div>';
+    if (["new","processing","delivered","problem"].includes(x.status)) h += '<button class="btn alt" style="margin-top:8px" data-oc="' + x.id + '">💬 Чат с покупателем</button>';
+    return h + '</div>';
+  }).join("") + '<div style="height:8px"></div>';
+}
+function dealAct(path, id, q){
+  const run = () => api(path, {id}).then(r => { if (r.error) return tg.showAlert(r.error); return syncApi().then(render).then(() => { if (path === "/api/confirm"){ confetti(); hap("success"); toast("🎉 Сделка завершена!"); } }); }).catch(() => tg.showAlert("Нет связи с магазином"));
+  tg.showConfirm ? tg.showConfirm(q, ok => { if (ok) run(); }) : run();
+}
+const sellerTake = id => dealAct("/api/seller/take", id, "Взять заказ №" + id + " в работу?");
+const sellerDone = id => dealAct("/api/seller/done", id, "Заказ №" + id + " выполнен? Покупатель получит запрос на подтверждение.");
+const confirmOrder = id => dealAct("/api/confirm", id, "Подтвердить получение заказа №" + id + "? После этого сделка будет завершена.");
+function problemOrder(id){
+  const run = () => api("/api/problem", {id}).then(r => { if (r.error) return tg.showAlert(r.error); return syncApi().then(() => openThread(r.thread)); }).catch(() => tg.showAlert("Нет связи с магазином"));
+  tg.showConfirm ? tg.showConfirm("Сообщить о проблеме по заказу №" + id + "? Вы перейдёте в чат заказа, туда зайдёт поддержка.", ok => { if (ok) run(); }) : run();
+}
+function vInfo(){
+  const ol = a => '<ol class="tx">' + a.map(x => '<li>' + esc(x) + '</li>').join("") + '</ol>';
+  return '<h1>Инфо</h1><div class="card"><h2>Как это работает</h2>' + ol(HOW) + '</div>' +
+    '<div class="card"><h2>Частые вопросы</h2>' + FAQ.map(f => '<details><summary>' + esc(f[0]) + '</summary><div>' + esc(f[1]) + '</div></details>').join("") + '</div>' +
+    '<div class="card"><h2>Правила площадки</h2>' + ol(RULES) + '</div><div class="card"><h2>Условия для продавцов</h2>' + ol(SELLER_TERMS) + '</div>' +
+    '<div class="gap">' + (isAdmin ? '<button class="btn" data-go="admin">🛠 Админ-панель</button>' : '<button class="btn" data-go="addprod">➕ Добавить товар</button><button class="btn alt" data-go="myprod">🗂 Мои заявки и товары</button><button class="btn alt" data-w="' + SUPPORT + '">Чат поддержки</button>') + '</div>';
+}
+let adTab = "stat", editId = null, FIN = null, FIN_LOADING = false, FIN_ERROR = false, STATS = null, STATS_LOADING = false;
+function vAdmin(){
+  if (!isAdmin) return '<div class="empty">Нет доступа</div>';
+  const i = (id, ph, t, v) => '<input class="inp" id="' + id + '" placeholder="' + ph + '"' + (t ? ' inputmode="' + t + '"' : '') + (v ? ' value="' + esc(v) + '"' : '') + '>';
+  const opts = (a, sel) => a.map(x => '<option' + (x === sel ? ' selected' : '') + '>' + esc(x) + '</option>').join("");
+  const th = (img, em) => '<div class="th">' + (img ? '<img src="' + esc(fixImg(img)) + '" referrerpolicy="no-referrer" alt="" onerror="this.style.display=\'none\'">' : esc(em || "")) + '</div>';
+  const ib = (g, id, ic, r) => '<button class="ib' + (r ? ' r' : '') + '" data-g="' + g + '" data-id="' + esc(id) + '">' + ic + '</button>';
+  const empty = t => '<div class="sub">' + t + '</div>';
+  const key = !!tokGet(), tabs = [["stat","📊","Сводка"],["finance","💰","Финансы"],["ord","📦","Заказы"],["prod","🛍","Товары"],["rev","💬","Отзывы"],["bn","🖼","Баннеры"],["set","⚙️","Ещё"]];
+  let b = "";
+  if (adTab === "stat"){
+    const a = avg(REVIEWS);
+    b = statsH() + '<h2>Каталог</h2><div class="stat">' + [[PRODUCTS.length,"Товаров"],[GAMES.length,"Игр"],[REVIEWS.length,"Отзывов"],[a ? a.toFixed(1) : "—","Средняя оценка"],[BANNERS.length,"Баннеров"],[DONE_ORDERS.length,"Выполнено заказов"]].map(x => '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>').join("") + '</div>' +
+      (key ? '' : '<div class="card"><div class="sub">Чтобы публиковать изменения, сохраните ключ GitHub во вкладке «Ещё».</div></div>') +
+      '<div class="card"><h2>Быстрые действия</h2><div class="gap"><button class="btn" data-at="prod">＋ Новый товар</button><button class="btn alt" data-at="ord">Статус заказа</button><button class="btn alt" data-at="bn">Добавить баннер</button><button class="btn alt" data-at="rev">Добавить отзыв</button></div></div>';
+  } else if (adTab === "ord"){
+    const lst = (t, a) => '<div class="card"><h2>' + t + ' (' + a.length + ')</h2>' + (a.length ? a.map(x => '<div class="li"><div class="mid"><b>№' + esc(x) + '</b></div>' + ib("stdel", x, "✕", 1) + '</div>').join("") : empty("Пока пусто")) + '</div>';
+    b = '<div class="card"><h2>Статус заказа</h2>' + i("d_ids", "Номер заказа, например A1B2C3") + '<select class="inp" id="d_st"><option value="done">Выполнено</option><option value="rej">Отклонён</option><option value="clear">Сбросить статус</option></select><button class="btn" data-g="status">Применить</button><div class="sub" style="margin-top:8px">Номер можно вставить вместе с текстом, приложение найдёт его само.</div></div>' + lst("Выполнено", DONE_ORDERS) + lst("Отклонено", REJECTED_ORDERS);
+  } else if (adTab === "prod"){
+    const e = editId ? PRODUCTS.find(p => p.id === editId) : null, E = e || {}, g0 = E.game || GAMES[0].name;
+    b = '<div class="card"><h2>' + (e ? "Редактировать товар" : "Новый товар") + '</h2><select class="inp" id="a_game">' + opts(GAMES.map(g => g.name), g0) + '</select><select class="inp" id="a_cat">' + opts(secs(g0), E.cat) + '</select>' + i("a_name", "Название", 0, E.name) + i("a_price", "Цена", "numeric", E.price) + i("a_old", "Старая цена (для акции)", "numeric", E.old) + i("a_emoji", "Эмодзи", 0, E.emoji) + i("a_img", "Ссылка на картинку", 0, E.img) + i("a_seller", "Продавец, например @nick (пусто = магазин)", 0, E.seller ? "@" + E.seller : "") +
+      '<textarea class="inp" id="a_about" placeholder="Описание (необязательно)">' + esc(E.about || "") + '</textarea><label><input type="checkbox" id="a_hit"' + (E.hit ? " checked" : "") + '> Значок «Хит»</label>' +
+      (e ? '<button class="btn" data-g="psave">Сохранить</button><button class="btn alt" style="margin-top:8px" data-g="pcancel">Отмена</button>' : '<button class="btn" data-g="prod">Добавить товар</button>') + '</div>' +
+      '<div class="card"><h2>Товары (' + PRODUCTS.length + ')</h2>' + (PRODUCTS.length ? PRODUCTS.map(p => '<div class="li">' + th(p.img, p.emoji) + '<div class="mid"><b>' + esc(p.name) + '</b><span class="sub">' + esc(gameOf(p)) + ' › ' + esc(p.cat || "") + ' · ' + fmt(p.price) + (p.hit ? " · 🔥" : "") + (p.old ? " · акция" : "") + '</span></div>' + ib("pedit", p.id, "✏️") + ib("phit", p.id, "🔥") + ib("del", p.id, "🗑", 1) + '</div>').join("") : empty("Пусто")) + '</div>';
+  } else if (adTab === "rev"){
+    b = '<div class="card"><h2>Новый отзыв</h2><select class="inp" id="r_p"><option value="0">Все товары</option>' + PRODUCTS.map(p => '<option value="' + p.id + '">' + esc(p.name) + '</option>').join("") + '</select>' + i("r_name", "Имя") + i("r_rate", "Оценка 1–5", "numeric") + '<textarea class="inp" id="r_text" placeholder="Текст отзыва"></textarea><button class="btn" data-g="rev">Добавить отзыв</button></div>' +
+      '<div class="card"><h2>Отзывы (' + REVIEWS.length + ')</h2>' + (REVIEWS.length ? REVIEWS.map((r, n) => '<div class="li"><div class="mid"><b>' + esc(r.name) + ' · ★ ' + r.rating + '</b><span class="sub">' + esc(String(r.text || "").slice(0, 60)) + '</span></div>' + ib("revdel", n, "🗑", 1) + '</div>').join("") : empty("Отзывов нет")) + '</div>';
+  } else if (adTab === "bn"){
+    b = '<div class="card"><h2>Новый баннер</h2><div class="sub" style="margin-bottom:8px">Листаются по кругу каждые 5 секунд. Нужна прямая ссылка на фото (.png или .jpg).</div>' + i("bn_img", "Ссылка на фото") + i("bn_title", "Заголовок") + '<textarea class="inp" id="bn_text" placeholder="Текст: акции, скидки"></textarea>' + i("bn_url", "Ссылка при нажатии (необязательно)") + '<button class="btn" data-g="bn">Добавить баннер</button></div>' +
+      '<div class="card"><h2>Баннеры (' + BANNERS.length + ')</h2>' + (BANNERS.length ? BANNERS.map((x, n) => '<div class="li">' + th(x.img, "🖼") + '<div class="mid"><b>' + esc(x.title || "Без заголовка") + '</b><span class="sub">' + esc(String(x.text || "").slice(0, 40)) + '</span></div>' + (n ? ib("bnup", n, "↑") : "") + ib("bndel", n, "🗑", 1) + '</div>').join("") : empty("Баннеров нет")) + '</div>';
+  } else if (adTab === "finance"){
+    const f = FIN || {};
+    const moneyCard = (v, t) => '<div><b>' + fmt(+v || 0) + '</b><span>' + t + '</span></div>';
+    b = (FIN_LOADING ? '<div class="empty">Загружаем финансовую сводку…</div>' : !FIN ?
+      '<div class="card"><div class="sub">Не удалось загрузить финансовые данные.</div><button class="btn" data-finrefresh="1">Повторить</button></div>' :
+      '<div class="stat">' +
+      moneyCard(f.cash_on_hand, "Фактический резерв") +
+      moneyCard(f.required, "Обязательства") +
+      moneyCard(f.wallets, "Баланс пользователей") +
+      moneyCard(f.frozen, "Заморожено в заказах") +
+      moneyCard(f.pending_payouts, "Ожидают выплаты") +
+      moneyCard(f.available, "Свободный резерв") +
+      moneyCard(f.topups_confirmed, "Подтверждённые пополнения") +
+      moneyCard(f.paid_out, "Выплачено продавцам") +
+      moneyCard(f.platform_income, "Доход площадки") + '</div>' +
+      (f.shortfall > 0 ? '<div class="card" style="border:1px solid #ff5d73"><b>⚠️ Дефицит резерва: ' + fmt(f.shortfall) + '</b><div class="sub">Выводы заблокированы, пока фактический резерв не покроет обязательства.</div></div>' :
+      '<div class="card"><b>✅ Резерв покрывает учтённые обязательства</b></div>') +
+      '<div class="card"><h2>Последние заявки на вывод</h2>' +
+      ((f.recent_payouts || []).length ? f.recent_payouts.map(x => '<div class="li"><div class="mid"><b>№' + x.id + ' · ' + fmt(x.amount) + '</b><span class="sub">Комиссия ' + fmt(x.fee || 0) + ' · к выплате ' + fmt(x.net || x.amount) + ' · ' + esc(x.status) + '</span></div></div>').join("") : '<div class="sub">Заявок пока нет</div>') + '</div>' +
+      '<div class="card"><h2>Последние пополнения</h2>' +
+      ((f.recent_topups || []).length ? f.recent_topups.map(x => '<div class="li"><div class="mid"><b>ASX' + x.id + ' · ' + fmt(x.amount) + '</b><span class="sub">' + esc(x.method || "other") + ' · ' + esc(x.status) + '</span></div></div>').join("") : '<div class="sub">Пополнений пока нет</div>') + '</div>' +
+      '<div class="card"><h2>Важно</h2><div class="sub">Резерв в системе должен совпадать с реальными деньгами, которые вы держите отдельно для покупателей и продавцов. При запуске выполните в боте команду /cash ФАКТИЧЕСКАЯ_СУММА. Команда /finance покажет текущую сводку.</div><button class="btn alt" data-finrefresh="1">Обновить</button></div>');
+  } else {
+    b = '<div class="card"><h2>Игры и разделы</h2>' + GAMES.map(g => '<div class="li">' + th(g.img, g.emoji) + '<div class="mid"><b>' + esc(g.name) + '</b><span class="sub">' + esc(secs(g.name).join(", ") || "разделов нет") + '</span></div>' + ib("gdel", g.name, "🗑", 1) + '</div>').join("") + '</div>' +
+      '<div class="card"><h2>Новая игра</h2>' + i("g_name", "Название") + i("g_emoji", "Эмодзи") + i("g_img", "Ссылка на картинку игры") + '<button class="btn" data-g="game">Добавить игру</button></div>' +
+      '<div class="card"><h2>Новый раздел</h2><select class="inp" id="s_game">' + opts(GAMES.map(g => g.name)) + '</select>' + i("s_name", "Валюта, Аккаунты, Услуги…") + '<button class="btn" data-g="sec">Добавить раздел</button></div>' +
+      '<div class="card"><h2>Доступ к публикации</h2><div class="sub" style="margin-bottom:8px">' + (key ? "✅ Ключ GitHub сохранён на этом телефоне" : "Ключ GitHub не сохранён") + '</div>' + i("t_key", "Ключ GitHub") + '<button class="btn" data-g="key">Сохранить ключ</button>' + (key ? '<button class="btn alt" style="margin-top:8px" data-g="keydel">Удалить ключ с телефона</button>' : '') + '</div>';
+  }
+  return '<button class="back" data-go="profile">‹ Профиль</button><div class="row" style="margin-bottom:12px"><h1 style="margin:0">🛠 Админ</h1><span class="pill" style="background:' + (key ? '#2ecc7122;color:var(--gr)' : '#ff5d7322;color:var(--rd)') + '">' + (key ? "● публикация включена" : "● нет ключа") + '</span></div>' +
+    '<div class="chips">' + tabs.map(t => '<button data-at="' + t[0] + '" class="' + (adTab === t[0] ? "on" : "") + '">' + t[1] + ' ' + t[2] + '</button>').join("") + '</div><div class="adm">' + b + '</div>';
+}
+async function publish(mut){
+  const k = tokGet(), w = m => tg.showAlert ? tg.showAlert(m) : alert(m);
+  if (!k) return w("Сначала сохраните ключ GitHub");
+  const H = {Authorization:"Bearer " + k, Accept:"application/vnd.github+json"}, U = "https://api.github.com/repos/" + GH_REPO + "/contents/data.json";
+  try{
+    let sha, r = await fetch(U, {headers:H, cache:"no-store"});
+    if (r.ok){ const j = await r.json(); sha = j.sha; applyData(JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\s/g, "")))))); }
+    else if (r.status !== 404) throw new Error("GitHub " + r.status + (r.status === 401 ? " (неверный ключ)" : r.status === 403 || r.status === 404 ? " (нет доступа)" : ""));
+    mut();
+    const body = {message:"admin update", content:btoa(unescape(encodeURIComponent(JSON.stringify(snap(), null, 1))))}; if (sha) body.sha = sha;
+    r = await fetch(U, {method:"PUT", headers:H, body:JSON.stringify(body)});
+    if (!r.ok) throw new Error("GitHub " + r.status + (r.status === 403 || r.status === 404 ? " (у ключа нет права записи)" : ""));
+    render(); w("Опубликовано. Клиенты увидят через 1–2 минуты.");
+  }catch(e){ w("Не вышло: " + e.message); }
+}
+function adminAct(k, id){
+  const v = x => ($(x) ? $(x).value : "").trim(), w = m => tg.showAlert ? tg.showAlert(m) : alert(m);
+  if (k === "pedit"){ editId = +id; adTab = "prod"; render(); return scrollTo(0, 0); }
+  if (k === "pcancel"){ editId = null; return render(); }
+  if (k === "psave"){
+    const price = +v("a_price"), eid = editId, f = {name:v("a_name"), price, game:v("a_game"), cat:v("a_cat"), emoji:v("a_emoji") || "🛒"};
+    if (!f.name || !price) return w("Укажите название и цену");
+    const ex = [["old", +v("a_old")], ["img", fixImg(v("a_img"))], ["seller", v("a_seller").replace(/^@/, "")], ["about", v("a_about")], ["hit", $("a_hit").checked]];
+    return publish(() => { const p = PRODUCTS.find(x => x.id === eid); if (!p) return; Object.assign(p, f); ex.forEach(z => { if (z[1]) p[z[0]] = z[1]; else delete p[z[0]]; }); editId = null; });
+  }
+  if (k === "phit") return publish(() => { const p = PRODUCTS.find(x => x.id === +id); if (p){ if (p.hit) delete p.hit; else p.hit = true; } });
+  if (k === "stdel") return publish(() => [DONE_ORDERS, REJECTED_ORDERS].forEach(a => { const n = a.indexOf(id); if (n > -1) a.splice(n, 1); }));
+  if (k === "bnup"){ const t = JSON.stringify(BANNERS[+id]); return publish(() => { const n = BANNERS.findIndex(x => JSON.stringify(x) === t); if (n > 0){ const m = BANNERS.splice(n, 1)[0]; BANNERS.splice(n - 1, 0, m); } }); }
+  if (k === "gdel"){
+    if (GAMES.length < 2) return w("Нельзя удалить единственную игру");
+    if (PRODUCTS.some(p => gameOf(p) === id)) return w("В этой игре есть товары. Сначала удалите их");
+    const run = () => publish(() => { const n = GAMES.findIndex(x => x.name === id); if (n > -1 && GAMES.length > 1) GAMES.splice(n, 1); });
+    return tg.showConfirm ? tg.showConfirm("Удалить игру?", ok => { if (ok) run(); }) : run();
+  }
+  if (k === "keydel"){ try{ localStorage.removeItem("ghtok"); }catch(e){} return render(); }
+  if (k === "key"){ if (!v("t_key")) return w("Вставьте ключ"); try{ localStorage.setItem("ghtok", v("t_key")); }catch(e){} render(); return w("Ключ сохранён"); }
+  if (k === "status"){
+    const ids = v("d_ids").toUpperCase().match(/A[0-9A-Z]{5}/g) || [], st = v("d_st");
+    if (!ids.length) return w("Не нашёл номер заказа. Он выглядит как A1B2C3");
+    return publish(() => ids.forEach(x => { [DONE_ORDERS, REJECTED_ORDERS].forEach(a => { const n = a.indexOf(x); if (n > -1) a.splice(n, 1); }); if (st === "done") DONE_ORDERS.push(x); if (st === "rej") REJECTED_ORDERS.push(x); }));
+  }
+  if (k === "prod"){
+    const price = +v("a_price"), old = +v("a_old"), sl = v("a_seller").replace(/^@/, "");
+    if (!v("a_name") || !price) return w("Укажите название и цену");
+    const o = {name:v("a_name"), price, game:v("a_game"), cat:v("a_cat"), emoji:v("a_emoji") || "🛒"};
+    if (old) o.old = old; if (v("a_img")) o.img = fixImg(v("a_img")); if (sl) o.seller = sl; if ($("a_hit").checked) o.hit = true; if (v("a_about")) o.about = v("a_about");
+    return publish(() => { o.id = Math.max(0, ...PRODUCTS.map(p => p.id)) + 1; PRODUCTS.push(o); });
+  }
+  if (k === "rev"){
+    const r = Math.round(+v("r_rate")), o = {product:+v("r_p"), name:v("r_name"), rating:r, text:v("r_text"), date:new Date().toLocaleDateString("ru-RU")};
+    if (!o.name || !o.text || r < 1 || r > 5) return w("Укажите имя, оценку 1–5 и текст");
+    return publish(() => REVIEWS.push(o));
+  }
+  if (k === "bn"){
+    const b = {img:fixImg(v("bn_img")), title:v("bn_title"), text:v("bn_text"), url:v("bn_url")}, add = () => publish(() => BANNERS.push(b));
+    if (!b.img && !b.title && !b.text) return w("Добавьте фото или текст");
+    if (!b.img) return add();
+    return checkImg(b.img).then(ok => ok ? add() : (tg.showConfirm ? tg.showConfirm("Фото по этой ссылке не открывается. Нужна прямая ссылка на картинку (заканчивается на .png или .jpg, на ibb.co это i.ibb.co/…). Добавить баннер всё равно?", y => { if (y) add(); }) : w("Фото по этой ссылке не открывается. Нужна прямая ссылка на картинку.")));
+  }
+  if (k === "revdel" || k === "bndel"){
+    const L = k === "revdel" ? REVIEWS : BANNERS, t = JSON.stringify(L[+id]);
+    const run = () => publish(() => { const n = L.findIndex(x => JSON.stringify(x) === t); if (n > -1) L.splice(n, 1); });
+    return tg.showConfirm ? tg.showConfirm("Удалить?", ok => { if (ok) run(); }) : run();
+  }
+  if (k === "game"){
+    const g = {name:v("g_name"), emoji:v("g_emoji") || "🎮", img:fixImg(v("g_img")), sections:[]};
+    if (!g.name) return w("Введите название игры");
+    if (GAMES.some(x => x.name === g.name)) return w("Такая игра уже есть");
+    return publish(() => { if (!GAMES.some(x => x.name === g.name)) GAMES.push(g); });
+  }
+  if (k === "sec"){
+    const gn = v("s_game"), n = v("s_name"); if (!n) return w("Введите название раздела");
+    return publish(() => { const G = GAMES.find(x => x.name === gn); if (G && !G.sections.includes(n)) G.sections.push(n); });
+  }
+  if (k === "del"){
+    const run = () => publish(() => { const n = PRODUCTS.findIndex(p => p.id === +id); if (n > -1) PRODUCTS.splice(n, 1); });
+    return tg.showConfirm ? tg.showConfirm("Удалить товар?", ok => { if (ok) run(); }) : run();
+  }
+}
+function loadData(){
+  const k = tokGet(), H = {Accept:"application/vnd.github.raw"}; if (k) H.Authorization = "Bearer " + k;
+  const o = GH_REPO.split("/"), t = Date.now();
+  const get = (u, h) => { const c = new AbortController(), tm = setTimeout(() => c.abort(), 6000); return fetch(u, {headers:h, signal:c.signal, cache:"no-store"}).then(r => { clearTimeout(tm); if (!r.ok) throw 0; return r.json(); }); };
+  const pages = () => get("https://" + o[0] + ".github.io/" + o[1] + "/data.json?t=" + Math.floor(t / 60000));
+  const api2 = () => get("https://api.github.com/repos/" + GH_REPO + "/contents/data.json?t=" + t, H);
+  return (k ? api2().catch(pages) : pages().catch(api2))
+    .then(d => { dataState = "загружены"; try{ localStorage.setItem("dcache", JSON.stringify(d)); }catch(e){} applyData(d); render(); })
+    .catch(() => { dataState = "не найдены"; render(); });
+}
+function vProfMain(){
+  const nm = user.first_name || "Гость";
+  return '<h1>Профиль</h1><div class="card row" style="justify-content:flex-start;gap:14px"><div class="ava">' +
+    (user.photo_url ? '<img src="' + esc(user.photo_url) + '" alt="">' : esc(nm[0].toUpperCase())) + '</div><div><h2 style="margin:0">' + esc(nm) + (crown(user.username) || (isAdmin ? CR : '')) + '</h2><div class="sub">' +
+    (user.username ? '@' + esc(user.username) : 'Ник не указан') + (user.id ? ' · ID ' + user.id : '') + '</div></div></div>' +
+    (user.id ? '' : '<div class="card"><div class="sub">Профиль не определён. Откройте магазин кнопкой в боте @asteryxbot, иначе админ-панель не появится.</div></div>') +
+    '<div class="gap">' + (isAdmin ? '<button class="btn" data-go="admin">🛠 Админ-панель</button><button class="btn" data-go="modprod">📝 Модерация товаров</button>' : '<button class="btn" data-go="addprod">➕ Добавить товар</button><button class="btn alt" data-go="myprod">🗂 Мои заявки и товары</button>') +
+    (SORD.length || (me && me.earned) ? '<button class="btn alt" data-go="sstats">📊 Статистика и выплаты</button>' : '') + '<button class="btn alt" data-w="' + SUPPORT + '">Чат поддержки</button>' +
+    '<button class="btn alt" data-w="' + MANAGER + '">Написать менеджеру</button></div><div class="sub" style="text-align:center;margin-top:14px">Версия ' + APP_VERSION + ' · данные: ' + dataState + '</div>';
+}
+
+function vReport(){
+  return '<button class="back" data-rback="1">‹ Назад</button><h1>Жалоба</h1><div class="card"><div class="sub" style="margin-bottom:10px">' + esc(RP.label) + '</div>' +
+    '<div class="chips" style="flex-wrap:wrap;margin-bottom:10px">' + RP_REASONS.map(r => '<button data-rr="' + r[0] + '" class="' + (RP.reason === r[0] ? "on" : "") + '">' + r[1] + '</button>').join("") + '</div>' +
+    '<textarea class="inp" id="rtx" maxlength="400" placeholder="Что случилось? (необязательно)" style="margin-bottom:8px">' + esc(RP.text || "") + '</textarea><button class="btn" data-rsend="1">Отправить жалобу</button></div>' +
+    '<div class="sub" style="text-align:center">Жалобу увидит администратор. Ложные жалобы могут привести к блокировке.</div>';
+}
+function vAddProd(){
+  const g = PF.game || GAMES[0].name;
+  return '<button class="back" data-go="profile">‹ Профиль</button><h1>Добавить товар</h1><div class="card">' +
+    '<div class="sub" style="margin-bottom:10px">Товар проверит администратор, после одобрения он появится в каталоге. Выдачу покупателю вы делаете сами через чат заказа. Комиссия площадки при выводе заработка — 10%.</div>' +
+    '<input class="inp" id="pn" maxlength="80" placeholder="Название товара" value="' + esc(PF.name || "") + '" style="margin-bottom:8px">' +
+    '<input class="inp" id="pp" inputmode="numeric" placeholder="Цена, ₽ (от 10)" value="' + esc(PF.price || "") + '" style="margin-bottom:8px">' +
+    '<select class="inp" id="pg" style="margin-bottom:8px">' + GAMES.map(x => '<option' + (x.name === g ? ' selected' : '') + '>' + esc(x.name) + '</option>').join("") + '</select>' +
+    '<input class="inp" id="pc" maxlength="40" placeholder="Раздел, например: Услуги" value="' + esc(PF.cat || "") + '" style="margin-bottom:8px">' +
+    '<textarea class="inp" id="pd" maxlength="700" placeholder="Описание: что получит покупатель и как вы его выдадите" style="margin-bottom:8px;min-height:110px">' + esc(PF.about || "") + '</textarea>' +
+    '<button class="btn" data-padd="1">Отправить на проверку</button></div>';
+}
+function vMyProd(){
+  const st = {pending:"⏳ На проверке", approved:"✅ В каталоге", hidden:"🙈 Скрыт", frozen:"🚩 Скрыт модератором", rejected:"❌ Отклонён"};
+  return '<button class="back" data-go="profile">‹ Профиль</button><h1>Мои товары</h1><div class="gap" style="margin-bottom:10px"><button class="btn" data-go="addprod">➕ Добавить товар</button></div>' +
+    (MYP.length ? MYP.map(p => '<div class="card"><h2>' + esc(p.name) + '</h2><div class="sub">' + fmt(p.price) + ' · ' + (st[p.status] || esc(p.status)) + '</div>' +
+      (p.status === "rejected" && p.reason ? '<div class="sub" style="margin-top:4px">' + esc(p.reason) + '</div>' : '') +
+      '<div class="gap" style="margin-top:8px">' + ((p.status === "approved" || p.status === "hidden") ? '<button class="btn alt" data-ptog="' + p.rid + '">' + (p.status === "approved" ? "Скрыть" : "Показать") + '</button>' : '') +
+      '<button class="btn alt" data-pdel="' + p.rid + '">Удалить</button></div></div>').join("") : '<div class="card"><div class="sub">У вас пока нет товаров. Нажмите «Добавить товар».</div></div>');
+}
+function loadStats(){
+  if (STATS_LOADING || !API_URL) return;
+  STATS_LOADING = true;
+  api("/api/admin/stats").then(x => { STATS = x.error ? {error:x.error} : x; }).catch(() => { STATS = {error:"Нет связи с магазином"}; })
+    .finally(() => { STATS_LOADING = false; if (view === "admin" && adTab === "stat") render(); });
+}
+function statsH(){
+  if (!API_URL) return "";
+  if (!STATS){ loadStats(); return '<div class="empty">Загружаем статистику…</div>'; }
+  if (STATS.error) return '<div class="card"><div class="sub">' + esc(STATS.error) + '</div><button class="btn" data-strefresh="1">Повторить</button></div>';
+  const s = STATS, u = s.users, o = s.orders, m = s.money, q = s.queues, box = (v, t) => '<div><b>' + v + '</b><span>' + t + '</span></div>';
+  const mx = Math.max(1, ...s.days.map(d => d.revenue)), dd = ts => new Date(ts * 1000).toLocaleDateString("ru-RU", {day:"2-digit", month:"2-digit", timeZone:"UTC"});
+  const sts = {new:"Новые", processing:"В работе", delivered:"Ждут подтверждения", problem:"Споры", done:"Завершены", cancelled:"Отменены", rejected:"Отклонены"};
+  const need = [["💸", "Заявок на вывод", q.payouts, q.payouts ? " на " + fmt(q.payouts_sum) : ""], ["💳", "Пополнений на проверке", q.topups, ""], ["⚠️", "Споров по сделкам", q.disputes, ""], ["🛍", "Товаров на проверке", q.products, ""], ["🚩", "Жалоб", q.reports, ""]];
+  const rowH = (a, b, c) => '<div class="row" style="padding:5px 0"><span>' + a + '</span><b>' + b + '</b></div>';
+  return '<div class="onl"><i></i>Сейчас онлайн: <b>' + u.online + '</b></div>' +
+    '<h2>Пользователи</h2><div class="stat">' + box(u.total, "Всего") + box("+" + u.day, "За 24 часа") + box("+" + u.week, "За 7 дней") + box(u.banned, "В бане") + '</div>' +
+    '<h2>Заказы и деньги</h2><div class="stat">' + box(o.total, "Заказов всего") + box(o.day, "За 24 часа") + box(fmt(m.gmv), "Оборот") + box(fmt(m.gmv_week), "Оборот за 7 дней") + box(fmt(m.avg_check), "Средний чек") + box(fmt(m.income), "Доход площадки") + box(fmt(m.income_week), "Доход за 7 дней") + box(fmt(m.frozen), "Заморожено") + '</div>' +
+    '<div class="card"><h2>Оборот за 14 дней</h2><div style="display:flex;align-items:flex-end;gap:4px;height:120px">' + s.days.map(d => '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%"><span class="sub" style="font-size:9px">' + (d.orders || "") + '</span><i style="display:block;width:100%;min-height:3px;height:' + Math.max(3, Math.round(d.revenue / mx * 84)) + 'px;border-radius:5px 5px 2px 2px;background:var(--ac)"></i></div>').join("") + '</div><div style="display:flex;gap:4px;margin-top:4px">' + s.days.map((d, i) => '<span class="sub" style="flex:1;text-align:center;font-size:8px">' + (i % 2 ? "" : dd(d.d)) + '</span>').join("") + '</div><div class="sub" style="margin-top:6px">Столбцы: сумма завершённых заказов. Цифра сверху: сколько заказов создано в этот день.</div></div>' +
+    '<div class="card"><h2>Ждёт вашего решения</h2>' + need.map(x => rowH(x[0] + " " + x[1], (x[2] ? x[2] : "—") + x[3])).join("") + '<div class="sub" style="margin-top:6px">Обрабатываются кнопками в боте.</div></div>' +
+    '<div class="card"><h2>Заказы по статусам</h2>' + Object.keys(sts).map(k => rowH(sts[k], o.by_status[k] || 0)).join("") + '</div>' +
+    (s.top_sellers.length ? '<div class="card"><h2>🏆 Топ продавцов</h2>' + s.top_sellers.map((x, i) => rowH((i + 1) + ". @" + esc(x.seller) + ' <span class="sub">' + x.deals + " сделок</span>", fmt(x.sum))).join("") + '</div>' : '') +
+    (s.top_products.length ? '<div class="card"><h2>🔥 Топ товаров</h2>' + s.top_products.map((x, i) => rowH((i + 1) + ". " + esc(x.name) + ' <span class="sub">' + x.qty + " шт</span>", fmt(x.sum))).join("") + '</div>' : '') +
+    '<button class="btn alt" style="margin-bottom:12px" data-strefresh="1">🔄 Обновить</button>';
+}
+function loadFinance(){
+  if (FIN_LOADING || !API_URL) return;
+  FIN_LOADING = true; FIN_ERROR = false;
+  api("/api/admin/finance").then(x => { FIN = x.error ? null : x; FIN_ERROR = !!x.error; })
+    .catch(() => { FIN = null; FIN_ERROR = true; }).finally(() => { FIN_LOADING = false; if (view === "admin" && adTab === "finance") render(); });
+}
+function bind(r){
+  r.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
+  r.querySelectorAll("[data-rep]").forEach(b => b.onclick = () => {
+    const [k, t] = b.dataset.rep.split("|");
+    RP = {kind:k, target:t, label:k === "product" ? "Товар: " + ((PRODUCTS.find(x => String(x.id) === t) || {}).name || t) : k === "seller" ? "Продавец: @" + t : "Заказ №" + t, reason:"scam", text:"", bv:view, bc:cur};
+    view = "report"; render(); window.scrollTo(0, 0);
+  });
+  r.querySelectorAll("[data-rr]").forEach(b => b.onclick = () => { RP.text = ($("rtx") || {}).value || ""; RP.reason = b.dataset.rr; render(); });
+  r.querySelectorAll("[data-rback]").forEach(b => b.onclick = () => { view = RP.bv; cur = RP.bc; render(); });
+  r.querySelectorAll("[data-rsend]").forEach(b => b.onclick = () => {
+    RP.text = $("rtx").value.trim(); b.disabled = true;
+    api("/api/report", {kind:RP.kind, target:RP.target, reason:RP.reason, text:RP.text}).then(x => {
+      b.disabled = false;
+      if (x.error) return tg.showAlert(x.error);
+      tg.showAlert("Жалоба отправлена. Администратор её проверит."); view = RP.bv; cur = RP.bc; RP = null; render();
+    }).catch(() => { b.disabled = false; tg.showAlert("Нет связи с магазином"); });
+  });
+  r.querySelectorAll("[data-padd]").forEach(b => b.onclick = () => {
+    PF = {name:$("pn").value.trim(), price:$("pp").value.trim(), game:$("pg").value, cat:$("pc").value.trim(), about:$("pd").value.trim()};
+    if (!user.id) return tg.showAlert("Откройте магазин через бота");
+    b.disabled = true;
+    api("/api/seller/product", {name:PF.name, price:+PF.price, game:PF.game, cat:PF.cat, about:PF.about}).then(x => {
+      b.disabled = false;
+      if (x.error) return tg.showAlert(x.error);
+      PF = {}; tg.showAlert(x.status === "approved" ? "Товар добавлен в каталог." : "Товар отправлен на проверку. Когда администратор его одобрит, вы получите уведомление."); go("myprod"); loadSrv();
+    }).catch(() => { b.disabled = false; tg.showAlert("Нет связи с магазином"); });
+  });
+  const pAfter = x => { if (x.error) return tg.showAlert(x.error); return loadMyP().then(() => { render(); loadSrv(); }); };
+  r.querySelectorAll("[data-ptog]").forEach(b => b.onclick = () => api("/api/seller/product/toggle", {id:+b.dataset.ptog}).then(pAfter).catch(() => tg.showAlert("Нет связи с магазином")));
+  r.querySelectorAll("[data-pdel]").forEach(b => b.onclick = () => { const run = () => api("/api/seller/product/delete", {id:+b.dataset.pdel}).then(pAfter).catch(() => tg.showAlert("Нет связи с магазином")); tg.showConfirm ? tg.showConfirm("Удалить товар?", ok => { if (ok) run(); }) : run(); });
+  r.querySelectorAll("[data-srate]").forEach(b => b.onclick = () => sendSellerReview(b.dataset.srate));
+  r.querySelectorAll("[data-drw]").forEach(b => b.onclick = () => { drwOpen = !drwOpen; const e = $("ord"); e.innerHTML = ordH(); bind(e); if (drwOpen) setTimeout(() => scrollTo(0, document.body.scrollHeight), 60); });
+  r.querySelectorAll("[data-ca]").forEach(b => b.onclick = () => chatAct(b.dataset.ca));
+  r.querySelectorAll("[data-ofind]").forEach(b => b.onclick = () => { const v = ($("on").value || "").trim().toUpperCase().replace(/^№/, ""); if (v) openThread("order:" + v); });
+  r.querySelectorAll("[data-mc]").forEach(b => b.onclick = () => chat(b.dataset.mc));
+  r.querySelectorAll("[data-mp]").forEach(b => b.onclick = () => { const [a, id] = b.dataset.mp.split(":"); if (a === "ok") modSend("ok", id, ""); else { rejId = +id; render(); } });
+  r.querySelectorAll("[data-mrc]").forEach(b => b.onclick = () => { $("mrt").value = b.dataset.mrc; });
+  r.querySelectorAll("[data-mr]").forEach(b => b.onclick = () => modSend("no", b.dataset.mr, ($("mrt").value || "").trim()));
+  r.querySelectorAll("[data-ch]").forEach(b => b.onclick = () => openThread(b.dataset.ch));
+  r.querySelectorAll("[data-ol]").forEach(b => b.onclick = e => { e.preventDefault(); tg.openLink(b.dataset.ol); });
+  r.querySelectorAll("[data-crown]").forEach(b => b.onclick = e => { e.stopPropagation(); tg.showAlert("👑 Создатель ASTERYX SHOP\n\nЭто официальный аккаунт владельца платформы."); });
+  r.querySelectorAll("[data-sfo]").forEach(b => b.onclick = () => { sfo = !sfo; render(); });
+  r.querySelectorAll("[data-sfav]").forEach(b => b.onclick = e => { e.stopPropagation(); const n = b.dataset.sfav; FS = FS.includes(n) ? FS.filter(x => x !== n) : [...FS, n]; try{ localStorage.setItem("favsel", JSON.stringify(FS)); }catch(_){} b.textContent = FS.includes(n) ? "♥" : "♡"; });
+  r.querySelectorAll("[data-send]").forEach(b => b.onclick = sendMsg);
+  r.querySelectorAll("[data-pt]").forEach(b => b.onclick = () => { ptab = b.dataset.pt; render(); });
+  r.querySelectorAll("[data-th]").forEach(b => b.onclick = () => { theme = theme === "light" ? "dark" : "light"; try{ localStorage.setItem("theme", theme); }catch(e){} applyTheme(); render(); });
+  r.querySelectorAll("[data-o]").forEach(b => b.onclick = () => go("product", +b.dataset.o));
+  r.querySelectorAll("[data-sl]").forEach(b => b.onclick = () => go("seller", b.dataset.sl));
+  r.querySelectorAll("[data-c]").forEach(b => b.onclick = () => change(+b.dataset.c, +b.dataset.d));
+  r.querySelectorAll("[data-f]").forEach(b => b.onclick = e => { e.stopPropagation(); toggleFav(+b.dataset.f); });
+  r.querySelectorAll("[data-w]").forEach(b => b.onclick = () => chat(b.dataset.w, b.dataset.t));
+  r.querySelectorAll("[data-cf]").forEach(b => b.onclick = () => { cf = b.dataset.cf; favOnly = false; render(); });
+  r.querySelectorAll("[data-fo]").forEach(b => b.onclick = () => { favOnly = !favOnly; render(); });
+  r.querySelectorAll("[data-gm]").forEach(b => b.onclick = () => { gm = b.dataset.gm; cf = "all"; q = ""; favOnly = false; render(); scrollTo(0, 0); });
+  r.querySelectorAll("[data-bu]").forEach(b => b.onclick = () => { const u = (BANNERS[+b.dataset.bu] || {}).url; if (!u) return; /^https:\/\/t\.me\//.test(u) ? tg.openTelegramLink(u) : (tg.openLink ? tg.openLink(u) : window.open(u)); });
+  r.querySelectorAll("[data-at]").forEach(b => b.onclick = () => { adTab = b.dataset.at; editId = null; FIN = null; STATS = null; render(); if (adTab === "finance") loadFinance(); scrollTo(0, 0); });
+  r.querySelectorAll("[data-wtr]").forEach(b => b.onclick = toggleWinter);
+  r.querySelectorAll("[data-strefresh]").forEach(b => b.onclick = () => { STATS = null; render(); });
+  r.querySelectorAll("[data-finrefresh]").forEach(b => b.onclick = () => { FIN = null; FIN_ERROR = false; loadFinance(); render(); });
+  r.querySelectorAll("[data-gmback]").forEach(b => b.onclick = () => { gm = null; cf = "all"; q = ""; favOnly = false; render(); });
+  r.querySelectorAll("[data-cx]").forEach(b => b.onclick = () => { cancelId = b.dataset.cx; cReason = ""; cComment = ""; render(); });
+  r.querySelectorAll("[data-cr]").forEach(b => b.onclick = () => { cReason = b.dataset.cr; const y = scrollY; render(); scrollTo(0, y); });
+  r.querySelectorAll("[data-cno]").forEach(b => b.onclick = () => { cancelId = null; render(); });
+  r.querySelectorAll("[data-cok]").forEach(b => b.onclick = () => cancelOrder(b.dataset.cok));
+  r.querySelectorAll("[data-of]").forEach(b => b.onclick = () => { ofilter = b.dataset.of === "all" ? null : b.dataset.of; go("orders"); });
+  r.querySelectorAll("[data-login]").forEach(b => b.onclick = doLogin);
+  r.querySelectorAll("[data-ext]").forEach(b => b.onclick = () => { const u = "https://t.me/asteryxbot"; tg.openTelegramLink ? tg.openTelegramLink(u) : window.open(u); });
+  r.querySelectorAll("[data-pm]").forEach(b => b.onclick = () => { PM = b.dataset.pm; render(); });
+  r.querySelectorAll("[data-wm]").forEach(b => b.onclick = () => { WM = b.dataset.wm; render(); });
+  const wdA = $("wa"), wdP = $("wp");
+  if (wdA && wdP) wdA.oninput = () => { const a = +wdA.value || 0, f = Math.floor(a * 10 / 100); wdP.textContent = a >= 500 ? "Комиссия " + fmt(f) + " · вы получите " + fmt(a - f) : ""; };
+  r.querySelectorAll("[data-wd]").forEach(b => b.onclick = () => api("/api/withdraw", {amount:+($("wa").value || 0), details:$("wd").value, method:WM}).then(x => { if (x.error) return tg.showAlert(x.error); tg.showAlert("Заявка отправлена. Списано " + fmt(x.amount) + ", комиссия 10% (" + fmt(x.fee) + "), к выплате " + fmt(x.net) + ". Выплату оформит менеджер."); syncApi().then(render); }).catch(() => tg.showAlert("Нет связи с магазином")));
+  r.querySelectorAll("[data-tq]").forEach(b => b.onclick = () => { $("ta").value = b.dataset.tq; });
+  r.querySelectorAll("[data-topup]").forEach(b => b.onclick = () => { const amt = +($("ta").value || 0); if (amt < 200) return tg.showAlert("Минимальная сумма пополнения — 200 ₽"); TOP = {loading:true, amount:amt}; render(); const t0 = Date.now(); api("/api/topup", {amount:amt, method:PM}).then(x => new Promise(res => setTimeout(() => res(x), Math.max(0, 1800 - (Date.now() - t0))))).then(x => { if (x.error) { TOP = null; render(); return tg.showAlert(x.error); } TOP = x; render(); }).catch(() => { TOP = null; render(); tg.showAlert("Нет связи с магазином"); }); });
+  r.querySelectorAll("[data-tpaid]").forEach(b => b.onclick = () => api("/api/topup_paid", {id:TOP.id}).then(x => { if (x.error) return tg.showAlert(x.error); TOP = null; tg.showAlert("Заявка отправлена. Баланс пополнится после проверки платежа. Чек можно отправить в чат поддержки."); render(); }).catch(() => tg.showAlert("Нет связи с магазином")));
+  r.querySelectorAll("[data-tcancel]").forEach(b => b.onclick = () => { const id = TOP && TOP.id; TOP = null; if (id) api("/api/topup_cancel", {id}).catch(() => {}); render(); });
+  r.querySelectorAll("[data-del]").forEach(b => b.onclick = () => delOrder(b.dataset.del));
+  r.querySelectorAll("[data-clr]").forEach(b => b.onclick = clearOrders);
+  r.querySelectorAll("[data-lp]").forEach(el => {
+    let t = null;
+    const on = () => { el.classList.add("pr"); t = setTimeout(() => { t = null; el.classList.remove("pr"); tg.HapticFeedback && tg.HapticFeedback.impactOccurred("medium"); delOrder(el.dataset.lp); }, 650); },
+      off = () => { clearTimeout(t); el.classList.remove("pr"); };
+    el.addEventListener("touchstart", on, {passive:true});
+    ["touchend", "touchmove", "touchcancel"].forEach(e => el.addEventListener(e, off, {passive:true}));
+    el.addEventListener("mousedown", on); ["mouseup", "mouseleave"].forEach(e => el.addEventListener(e, off));
+    el.oncontextmenu = e => e.preventDefault();
+  });
+  r.querySelectorAll("[data-stake]").forEach(b => b.onclick = () => sellerTake(b.dataset.stake));
+  r.querySelectorAll("[data-sdone]").forEach(b => b.onclick = () => sellerDone(b.dataset.sdone));
+  r.querySelectorAll("[data-conf]").forEach(b => b.onclick = () => confirmOrder(b.dataset.conf));
+  r.querySelectorAll("[data-prob]").forEach(b => b.onclick = () => problemOrder(b.dataset.prob));
+  r.querySelectorAll("[data-oc]").forEach(b => b.onclick = () => openThread("order:" + b.dataset.oc));
+  r.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { pick = +b.dataset.s; const y = scrollY; render(); scrollTo(0, y); });
+  r.querySelectorAll("[data-rate]").forEach(b => b.onclick = () => {
+    if (!pick) return tg.showAlert ? tg.showAlert("Выберите оценку от 1 до 5") : 0;
+    const p = PRODUCTS.find(x => x.id === +b.dataset.rate);
+    if (API_URL) return sendReview(p);
+    chat(OWNER, "Оценка товара «" + p.name + "»: " + pick + "/5\nОтзыв: ");
+  });
+}
+function render(){
+  if (BANNED){ $("nav").style.display = "none"; $("app").innerHTML = '<div class="card" style="margin-top:30px;text-align:center"><h2>🚫 Аккаунт заблокирован</h2><div class="sub" style="margin:10px 0">' + esc(BANNED) + '</div><button class="btn" data-w="' + SUPPORT + '">Написать в поддержку</button></div>'; bind(document); return; }
+  if (API_URL && !WELCOMED){ $("nav").style.display = "none"; $("app").innerHTML = vWelcome(); bind(document); tg.MainButton.hide(); tg.BackButton.hide(); return; }
+  $("nav").style.display = "";
+  if (view === "catalog" && dataState === "загрузка" && !PRODUCTS.length){ $("app").innerHTML = skelH(); return; }
+  const v = {catalog:vCatalog, product:vProduct, seller:vSeller, reviews:vReviews, orders:vOrders, info:vInfo, profile:vProfile, admin:vAdmin, chats:vChats, chat:vChat, modprod:vModProd, sellers:vSellers, sstats:vSStats, addprod:vAddProd, myprod:vMyProd, report:vReport}[view]();
+  $("app").innerHTML = v;
+  const tabs = [["catalog","✨","Каталог"],["reviews","💬","Отзывы"],["orders","📦","Заказы"],["info","ℹ️","Инфо"],["chats","✉️","Чаты"],["profile","👤","Профиль"]];
+  const act = (view === "product" || view === "seller" || view === "sellers" || view === "report") ? "catalog" : (view === "admin" || view === "sstats" || view === "addprod" || view === "myprod") ? "profile" : view === "chat" ? "chats" : view;
+  $("nav").innerHTML = tabs.map(t => '<button data-go="' + t[0] + '" class="' + (act === t[0] ? "on" : "") + '"><b>' + t[1] + '</b>' + t[2] + '</button>').join("");
+  bind(document);
+  if (view === "admin" && adTab === "finance" && !FIN && !FIN_LOADING && !FIN_ERROR) loadFinance();
+  document.querySelectorAll("[data-g]").forEach(b => b.onclick = () => adminAct(b.dataset.g, b.dataset.id));
+  $("nav").querySelectorAll("button").forEach(b => b.onclick = () => { if (b.dataset.go === "catalog" && view === "catalog"){ gm = null; cf = "all"; q = ""; favOnly = false; } go(b.dataset.go); });
+  if ($("a_game")) $("a_game").onchange = e => { $("a_cat").innerHTML = secOpts(e.target.value); };
+  if ($("cc")) $("cc").oninput = e => { cComment = e.target.value; };
+  if ($("fi")) $("fi").onchange = e => { sendFile(e.target.files[0]); e.target.value = ""; };
+  if ($("sq")) $("sq").oninput = e => { sq = e.target.value; $("sl").innerHTML = sellersListH(); bind($("sl")); };
+  initBanner();
+  if ($("q")){
+    $("q").oninput = e => { q = e.target.value; refresh(); };
+    $("so").onchange = e => { sort = e.target.value; refresh(); };
+    $("pc").oninput = e => { promo = e.target.value.trim(); };
+  }
+  const t = total();
+  if (t > 0){ tg.MainButton.setText("Оформить заказ · " + fmt(t)); tg.MainButton.show(); } else tg.MainButton.hide();
+  (view === "product" || view === "seller" || view === "admin" || view === "chat" || view === "sellers" || view === "sstats" || view === "modprod" || (view === "catalog" && gm)) ? tg.BackButton.show() : tg.BackButton.hide();
+}
+
+function send(){
+  const items = PRODUCTS.filter(p => cart[p.id]).map(p => ({id:p.id, name:p.name, price:p.price, qty:cart[p.id]}));
+  const id = "A" + Date.now().toString(36).slice(-5).toUpperCase();
+  const sum = total();
+  const text = "Здравствуйте! Заказ №" + id + ":\n" + items.map(i => "• " + i.name + " × " + i.qty + " = " + fmt(i.price * i.qty)).join("\n") +
+    "\nИтого: " + fmt(sum) + (promo ? "\nПромокод: " + promo : "") + (user.username ? "\nМой ник: @" + user.username : "");
+  if (API_URL){ api("/api/order", {items:items.map(i => ({id:i.id, qty:i.qty})), promo}).then(r => { if (r.error) return tg.showAlert(r.error); const o = load(); o.push({id:r.id, date:new Date().toLocaleString("ru-RU"), items, sum:r.total}); save(o); Object.keys(cart).forEach(k => delete cart[k]); go("orders"); confetti(); hap("success"); syncApi().then(render); }).catch(() => tg.showAlert("Нет связи с магазином. Попробуйте позже.")); return; }
+  const o = load(); o.push({id, date:new Date().toLocaleString("ru-RU"), items, sum}); save(o);
+  Object.keys(cart).forEach(k => delete cart[k]);
+  chat(OWNER, text);
+  go("orders");
+}
+tg.MainButton.onClick(() => {
+  const t = total(), bal = me ? me.balance : 0;
+  if (API_URL && bal < t){ const m = "Не хватает " + fmt(t - bal) + " на балансе (у вас " + fmt(bal) + "). Пополнить баланс?"; return tg.showConfirm ? tg.showConfirm(m, ok => { if (ok){ ptab = "bal"; go("profile"); } }) : tg.showAlert(m); }
+  const q = API_URL ? "Оплатить " + fmt(t) + " с баланса? Деньги будут заморожены до подтверждения получения." : "Отправить заказ на " + fmt(t) + "?";
+  tg.showConfirm ? tg.showConfirm(q, ok => { if (ok) send(); }) : send();
+});
+tg.BackButton.onClick(() => { if (view === "catalog"){ gm = null; cf = "all"; q = ""; render(); } else go(view === "admin" || view === "sstats" || view === "modprod" ? "profile" : view === "chat" ? "chats" : "catalog"); });
+try{ const dc = localStorage.getItem("dcache"); if (dc){ applyData(JSON.parse(dc)); dataState = "из кэша"; } }catch(e){}
+const _go0 = go; go = function(v, id){ _go0(v, id); if (v === "sstats") api("/api/seller/stats").then(r => { STAT = r; if (view === "sstats") render(); }).catch(() => {}); };
+render(); anim(); heartbeat(); applyWinter(); if (WELCOMED){ visitsRec(); showSplash(); }
+const _go1 = go; go = function(v, id){ _go1(v, id); if (v === "modprod"){ MODL = null; rejId = 0; api("/api/admin/pending").then(r => { MODL = r.products || []; if (view === "modprod") render(); }).catch(() => {}); } };
+loadData(); loadSrv(); syncApi().then(render).then(deepLink);
+</script>
+<style>body{position:relative;z-index:0}#bgfx{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}#bgfx i{position:absolute;font-style:normal;opacity:.17;animation:bgf 14s ease-in-out infinite alternate}@keyframes bgf{from{transform:translateY(0) rotate(var(--r))}to{transform:translateY(-26px) rotate(calc(var(--r) + 14deg))}}@media(prefers-reduced-motion:reduce){#bgfx i{animation:none}}[data-theme=light] #bgfx i{opacity:.12}.chips button.on{background:#7c5cff!important;color:#fff!important}.spin{width:38px;height:38px;border:4px solid #ffffff33;border-top-color:#7c5cff;border-radius:50%;margin:0 auto;animation:spn .9s linear infinite}@keyframes spn{to{transform:rotate(360deg)}}
+/* ===== приветствие, зима, эффекты, достижения ===== */
+#splash{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;background:radial-gradient(620px 440px at 50% 30%,#2a1f6b,#0b0d22 72%);color:#fff;opacity:1;transition:opacity .6s ease}
+#splash.out{opacity:0;pointer-events:none}
+#splash .lg{font-size:54px;margin-bottom:6px;animation:bob 2.6s ease-in-out infinite}
+#splash .hi{font-size:20px;color:#c9c9ef;animation:up .7s .15s both}
+#splash .nm{font-size:34px;font-weight:800;max-width:86%;overflow-wrap:anywhere;background:linear-gradient(90deg,#7c5cff,#29d3ff,#a78bff);-webkit-background-clip:text;background-clip:text;color:transparent;animation:up .7s .35s both}
+#splash .sb{font-size:14px;color:#9aa0c8;animation:up .7s .65s both}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+#snow i{position:absolute;top:-12px;border-radius:50%;background:#fff;opacity:.85;box-shadow:0 0 6px #fff9;animation:snw linear infinite}
+@keyframes snw{0%{transform:translate(0,-5vh)}50%{transform:translate(var(--dx),50vh)}100%{transform:translate(0,108vh)}}
+[data-theme=light] #snow i{background:#9db4ff;box-shadow:none}
+#garland{position:fixed;top:0;left:0;right:0;height:28px;z-index:4;pointer-events:none;display:flex;justify-content:space-around}
+#garland::before{content:"";position:absolute;left:-3%;right:-3%;top:-16px;height:26px;border-bottom:2px solid #4a4f86;border-radius:50%}
+#garland i{width:9px;height:13px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;margin-top:8px;background:var(--c);box-shadow:0 0 10px var(--c);animation:blk 1.7s ease-in-out infinite}
+@keyframes blk{50%{opacity:.35;box-shadow:0 0 3px var(--c)}}
+body.wtr #app{margin-top:14px}
+#toast{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:100;transform:translateY(-160%);transition:transform .45s cubic-bezier(.2,.8,.2,1);background:linear-gradient(135deg,#7c5cff,#29a8ff);color:#fff;border-radius:16px;padding:13px 16px;box-shadow:0 10px 30px #0008;font-weight:600;text-align:center}
+#toast.on{transform:none}
+#cf{position:fixed;inset:0;pointer-events:none;z-index:98}
+.sk{border-radius:18px;height:190px;background:linear-gradient(100deg,#ffffff0a 30%,#ffffff1c 50%,#ffffff0a 70%);background-size:300% 100%;animation:skl 1.3s linear infinite}
+@keyframes skl{to{background-position:-300% 0}}
+.ach{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ach .card{text-align:center;margin:0}
+.ach .on{border-color:#7c5cff88;box-shadow:0 6px 20px #7c5cff33}.ach .off{opacity:.45;filter:grayscale(1)}
+.vf{margin-left:6px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:700;color:#06240f;background:linear-gradient(90deg,#34d399,#a7f3d0)}.drw{margin-top:12px}
+</style>
+<script>(function(){try{var E=["🐸","⭐","✨","🧸","💎","🪙","🔮","🌙","💜","🎮","🐸","⭐"],d=document.createElement("div");d.id="bgfx";for(var i=0;i<22;i++){var e=document.createElement("i");e.textContent=E[i%E.length];e.style.cssText="left:"+((i*37)%94)+"%;top:"+((i*53)%92)+"%;font-size:"+(22+(i*7)%30)+"px;--r:"+((i*29)%50-25)+"deg;animation-delay:-"+((i%7)*2)+"s";d.appendChild(e)}document.body.appendChild(d)}catch(x){}})();</script>
+</body>
+</html>
