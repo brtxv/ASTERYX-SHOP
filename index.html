@@ -540,14 +540,14 @@ function qtyBlock(p){
 function revCard(r, withProd){
   const p = PRODUCTS.find(x => x.id === r.product);
   return '<div class="card"><div class="row"><b>' + esc(r.name) + '</b><b>' + r.rating + '/5</b></div>' + meter(r.rating) +
-    (withProd && p ? '<div class="sub" style="margin-top:6px">' + p.name + '</div>' : '') +
+    (withProd && p ? '<div class="sub" style="margin-top:6px">' + esc(p.name) + '</div>' : '') +
     '<div style="margin-top:8px;font-size:14px;line-height:1.4">' + esc(r.text) + '</div>' +
     (r.date ? '<div class="sub" style="margin-top:6px">' + esc(r.date) + '</div>' : '') + '</div>';
 }
 function cardH(p){
   const a = avg(revs(p.id));
   return '<div class="item">' + badges(p) + favBtn(p) + '<div class="pic" data-o="' + p.id + '">' + pic(p) + '</div>' +
-    '<div class="info"><div class="name" data-o="' + p.id + '">' + p.name + '</div>' +
+    '<div class="info"><div class="name" data-o="' + p.id + '">' + esc(p.name) + '</div>' +
     (a ? '<div class="sub">★ ' + a.toFixed(1) + ' / 5</div>' : '') + priceH(p) + '<div style="margin-top:6px">' + qtyBlock(p) + '</div></div></div>';
 }
 function listH(){
@@ -648,9 +648,13 @@ function cancelOrder(id){
   if (!cReason) return w("Выберите причину отмены");
   if (cReason === "Другое" && !c) return w("Опишите причину в комментарии");
   const o = load(), x = o.find(i => i.id === id); if (!x) return;
-  x.cancelled = true; x.reason = cReason; x.comment = c; save(o);
   const t = "Отмена заказа №" + id + "\nПричина: " + cReason + (c ? "\nКомментарий: " + c : "") + (user.username ? "\nМой ник: @" + user.username : "");
-  cancelId = null; render(); API_URL ? api("/api/cancel", {id, reason:cReason, comment:c}).catch(() => {}) : chat(OWNER, t);
+  if (API_URL){
+    api("/api/cancel", {id, reason:cReason, comment:c}).then(r => {
+      if (r.error) return w(r.error);
+      x.cancelled = true; x.reason = cReason; x.comment = c; save(o); cancelId = null; render();
+    }).catch(() => w("Не удалось связаться с магазином. Заказ не отменён."));
+  } else { x.cancelled = true; x.reason = cReason; x.comment = c; save(o); cancelId = null; render(); chat(OWNER, t); }
 }
 /* ===== приветствие, зима, эффекты, достижения ===== */
 const today = () => new Date().toISOString().slice(0, 10);
