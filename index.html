@@ -445,7 +445,7 @@ function vSStats(){
     '<div class="card"><h2>Выплаты</h2>' + li(s.payouts, x => '<div class="row sub" style="color:var(--tx)"><span>' + d(x.created) + ' · ' + esc(x.status) + '</span><b>' + fmt(x.amount) + '</b></div>') + '</div>');
 }
 function vChats(){
-  return '<h1>Чаты</h1>' + (isAdmin ? '<div class="tools"><input class="inp" id="on" placeholder="🔎 Номер заказа (например A1B2C3)"><button class="btn" style="width:90px" data-ofind="1">Найти</button></div>' : '') + (!API_URL ? '<div class="empty">Чаты заработают после подключения API бота.</div>' : chats.length ? chats.map(c => '<div class="card" data-ch="' + esc(c.id) + '"><div class="row"><b>' + esc(c.title) + '</b>' + (c.unread ? '<span class="chip r">' + c.unread + '</span>' : '') + '</div><div class="sub" style="margin-top:4px">' + esc(prev(c.last)) + '</div></div>').join("") : '<div class="empty">Загрузка…</div>');
+  return '<h1>Чаты</h1>' + (API_URL && chats.length ? '<button class="btn alt" style="margin-bottom:10px" data-chclear="1">🧹 Очистить чаты</button>' : '') + (isAdmin ? '<div class="tools"><input class="inp" id="on" placeholder="🔎 Номер заказа (например A1B2C3)"><button class="btn" style="width:90px" data-ofind="1">Найти</button></div>' : '') + (!API_URL ? '<div class="empty">Чаты заработают после подключения API бота.</div>' : chats.length ? chats.map(c => '<div class="card" data-ch="' + esc(c.id) + '"><div class="row"><b>' + esc(c.title) + '</b>' + (c.unread ? '<span class="chip r">' + c.unread + '</span>' : '') + '</div><div class="sub" style="margin-top:4px">' + esc(prev(c.last)) + '</div></div>').join("") : '<div class="empty">Загрузка…</div>');
 }
 function vChat(){
   const c = chats.find(x => x.id === thread) || {title:"Чат"};
@@ -1085,6 +1085,7 @@ function bind(r){
   r.querySelectorAll("[data-sfav]").forEach(b => b.onclick = e => { e.stopPropagation(); const n = b.dataset.sfav; FS = FS.includes(n) ? FS.filter(x => x !== n) : [...FS, n]; try{ localStorage.setItem("favsel", JSON.stringify(FS)); }catch(_){} b.textContent = FS.includes(n) ? "♥" : "♡"; });
   r.querySelectorAll("[data-send]").forEach(b => b.onclick = sendMsg);
   r.querySelectorAll("[data-pt]").forEach(b => b.onclick = () => { ptab = b.dataset.pt; render(); });
+  r.querySelectorAll("[data-chclear]").forEach(b => b.onclick = () => { const run = () => api("/api/chats/clear", {all:1}).then(x => { if (x.error) return tg.showAlert(x.error); toast("🧹 Чаты очищены"); return loadChats().then(render); }).catch(() => tg.showAlert("Нет связи с магазином")); const q = "Очистить переписку? Чаты активных сделок останутся."; tg.showConfirm ? tg.showConfirm(q, y => y && run()) : confirm(q) && run(); });
   r.querySelectorAll("[data-th]").forEach(b => b.onclick = () => { theme = theme === "light" ? "dark" : "light"; try{ localStorage.setItem("theme", theme); }catch(e){} applyTheme(); render(); });
   r.querySelectorAll("[data-o]").forEach(b => b.onclick = () => go("product", +b.dataset.o));
   r.querySelectorAll("[data-sl]").forEach(b => b.onclick = () => go("seller", b.dataset.sl));
