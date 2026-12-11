@@ -191,6 +191,8 @@ text-shadow:none;box-shadow:inset 0 1px 0 #ffe9a633!important}
 .lvbar i,.bar i,.adbar i{background:var(--ac)!important}
 @media (prefers-reduced-motion:reduce){.btn::after,.chips button.on::after{display:none}}
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&display=swap" media="print" onload="this.media='all'">
 </head>
 <body>
 <div id="app"></div>
@@ -202,7 +204,7 @@ const OWNER = "boxime";              // сюда приходят заказы
 const MANAGER = "asteryx_help";      // менеджер
 const ADMINS = ["boxime"];          // ники админов (без @, строчными)
 const ADMIN_IDS = [];               // числовые ID админов (виден в Профиле)
-const APP_VERSION = "5.7-anyfile";
+const APP_VERSION = "5.8-design";
 const REASONS = ["Случайно","Проверка","Передумал","Ошибся в товаре","Долго ждать","Другое"];
 const SUPPORT = "asteryx_support";   // помощник и заявки продавцов
 const CURRENCY = "₽";
@@ -339,7 +341,7 @@ function clearOrders(){
 }
 function vWelcome(){
   const nm = user.first_name || "";
-  if (!user.id) return '<div class="wl"><div class="lg">✨</div><h1>ASTERYX SHOP</h1><div class="sub">Откройте магазин через Telegram, чтобы войти.</div><button class="btn" data-ext="1">Открыть в Telegram</button></div>';
+  if (!user.id) return '<div class="wl"><div class="lg"><img src="logo.png" alt="" onerror="this.outerHTML=\'✨\'"></div><h1>ASTERYX SHOP</h1><div class="sub">Откройте магазин через Telegram, чтобы войти.</div><button class="btn" data-ext="1">Открыть в Telegram</button></div>';
   return '<div class="wl"><div class="av"><div class="ava">' + (user.photo_url ? '<img src="' + esc(user.photo_url) + '" alt="">' : esc((nm || "A")[0].toUpperCase())) + '</div></div><h1>ASTERYX SHOP</h1>' +
     '<div style="font-size:19px;font-weight:700">Привет, ' + esc(nm || "друг") + '!</div><div class="sub" style="max-width:290px">Войдите через Telegram: мы получим только ваше имя и ник. Пароли и регистрация не нужны.</div>' +
     '<button class="btn" style="max-width:320px" data-login="1">✈️ Подтвердить вход через Telegram</button></div>';
@@ -367,7 +369,7 @@ function vProfile(){
   }
   if (ptab === "ach") return back + achH();
   if (ptab === "set") return back + '<h1>Настройки</h1><div class="card row"><span>Тема оформления</span><button class="ib" data-th="1">' + (theme === "light" ? "🌙 Тёмная" : "☀️ Светлая") + '</button></div>' +
-    '<div class="card row"><span>❄️ Зимнее оформление</span><button class="ib" data-wtr="1">' + (WINTER ? "Выключить" : "Включить") + '</button></div>' +
+    '<div class="card row"><span>' + ic("spark", 18) + ' Анимации</span><button class="ib" data-calm="1">' + (CALM ? "Включить" : "Выключить") + '</button></div>' + '<div class="card row"><span>❄️ Зимнее оформление</span><button class="ib" data-wtr="1">' + (WINTER ? "Выключить" : "Включить") + '</button></div>' +
     '<div class="card"><div class="sub">Аккаунт</div><b>' + esc(nm) + '</b><div class="sub">' + (user.username ? '@' + esc(user.username) : 'Ник не указан') + (user.id ? ' · ID ' + user.id : '') + '</div>' +
     (me ? '<div class="sub" style="margin-top:6px">В магазине с ' + new Date(me.created * 1000).toLocaleDateString("ru-RU") + '</div>' : '') + '</div>' +
     '<div class="gap"><button class="btn alt" data-w="' + SUPPORT + '">Чат поддержки</button><button class="btn alt" data-w="' + MANAGER + '">Написать менеджеру</button></div>' +
@@ -404,10 +406,9 @@ function chat(u, t){
 let chats = [], thread = null, msgs = [];
 async function loadChats(){ if (!API_URL || !user.id) return; try{ const r = await api("/api/chats"); chats = r.chats || []; }catch(e){} }
 async function openThread(id){ if (!chats.find(c => c.id === id)) await loadChats(); thread = id; msgs = []; peer = null; curOrder = null; drwOpen = false; go("chat"); pollChat(); }
-const msgsH = () => msgs.length ? msgs.map(m => '<div class="card' + (m.mine ? ' me' : '') + '" style="' + (m.mine ? 'margin-left:36px' : 'margin-right:36px') + '"><div class="sub">' + esc(m.name) + (m.official ? CR : '') + ' · ' + new Date(m.created * 1000).toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit"}) + '</div><div style="white-space:pre-wrap;font-size:14px;margin-top:4px">' + msgBody(m.text) + '</div></div>').join("") : '<div class="empty">Сообщений пока нет</div>';
 const CR = '<span class="crown" data-crown="1">👑 Создатель</span>', crown = n => (n || "").toLowerCase() === OWNER.toLowerCase() ? CR : "";
 const prev = t => !t ? "Сообщений пока нет" : /^\[img:/.test(t) ? "📷 Фото" : /^\[file:/.test(t) ? "📎 Файл" : t;
-const msgBody = t => { const m = /^\[(img|file):([0-9a-f]{24}\.\w+(?:\?k=[\w.]+)?)\|(.*)\]$/.exec(t || ""); if (!m){ const l = (t || "").trim(); if (/^https?:\/\/\S+$/.test(l) && /\.(png|jpe?g|webp|gif|avif|bmp|svg|heic|tiff?)(\?\S*)?$|ibb\.co|imgur\.com/i.test(l)){ const iu = fixImg(l); return '<img class="cimg" loading="lazy" referrerpolicy="no-referrer" src="' + esc(iu) + '" data-ol="' + esc(iu) + '" alt="">'; } return esc(t); } const u = API_URL + "/api/file/" + m[2]; return m[1] === "img" ? '<img class="cimg" loading="lazy" src="' + u + '" data-ol="' + u + '" alt="">' : '<span class="lk" data-ol="' + u + '">📎 ' + esc(m[3]) + '</span>'; };
+const msgBody = t => { const m = /^\[(img|file):([0-9a-f]{24}\.\w+(?:\?k=[\w.]+)?)\|(.*)\]$/.exec(t || ""); if (!m){ const l = (t || "").trim(); if (/^https?:\/\/\S+$/.test(l) && /\.(png|jpe?g|webp|gif|avif|bmp|svg|heic|tiff?)(\?\S*)?$|ibb\.co|imgur\.com/i.test(l)){ const iu = fixImg(l); return '<img class="cimg" loading="lazy" referrerpolicy="no-referrer" src="' + esc(iu) + '" data-zoom="' + esc(iu) + '" alt="">'; } return esc(t); } const u = API_URL + "/api/file/" + m[2]; return m[1] === "img" ? '<img class="cimg" loading="lazy" src="' + u + '" data-zoom="' + u + '" alt="">' : '<span class="lk" data-ol="' + u + '">📎 ' + esc(m[3]) + '</span>'; };
 const toJpeg = f => new Promise((res, rej) => {
   const u = URL.createObjectURL(f), im = new Image();
   im.onload = () => { try{ const k = Math.min(1, 1400 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas"); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); const cx = c.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, c.width, c.height); cx.drawImage(im, 0, 0, c.width, c.height); c.toBlob(x => { URL.revokeObjectURL(u); x ? res(x) : rej(); }, "image/jpeg", 0.82); }catch(e){ rej(e); } };
@@ -444,17 +445,58 @@ function vSStats(){
     '<div class="card"><h2>Поступления</h2>' + li(s.sales, x => '<div class="row sub" style="color:var(--tx)"><span>' + esc(x.note) + ' · ' + d(x.created) + '</span><b style="color:#6ee7b7">+' + fmt(x.amount) + '</b></div>') + '</div>' +
     '<div class="card"><h2>Выплаты</h2>' + li(s.payouts, x => '<div class="row sub" style="color:var(--tx)"><span>' + d(x.created) + ' · ' + esc(x.status) + '</span><b>' + fmt(x.amount) + '</b></div>') + '</div>');
 }
+const ICO = {
+  spark:'<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 3v4M17 5h4M5 17v4M3 19h4"/>',
+  star:'<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/>',
+  box:'<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  send:'<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/>',
+  clip:'<path d="M21 12.5l-8.5 8.5a5.5 5.5 0 0 1-8-8L13 4.5a3.7 3.7 0 0 1 5.3 5.3L9.8 18.3a1.8 1.8 0 0 1-2.6-2.6L15 8"/>',
+  down:'<path d="M6 9l6 6 6-6"/>', up:'<path d="M6 15l6-6 6 6"/>'
+};
+const ic = (n, s) => '<svg class="ic" viewBox="0 0 24 24" width="' + (s || 22) + '" height="' + (s || 22) + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (ICO[n] || "") + '</svg>';
+const PRG = ["Новый", "В работе", "Выдан", "Готово"];
+function prgH(st, bad){
+  if (bad) return "";
+  const i = ({new:0, processing:1, delivered:2, done:3})[st]; if (i === undefined) return "";
+  return '<div class="prg">' + PRG.map((_, k) => (k ? '<u class="' + (k <= i ? "d" : "") + '"></u>' : "") + '<i class="' + (k <= i ? "d" : "") + (k === i && i < 3 ? " cur" : "") + '"></i>').join("") + '</div><div class="prgl">' + PRG.map(t => '<span>' + t + '</span>').join("") + '</div>';
+}
+function pinH(){
+  const o = curOrder; if (!o) return "";
+  const L = {new:"Новый", processing:"В работе", delivered:"Выдан", done:"Выполнен", rejected:"Отклонён", cancelled:"Отменён", problem:"Проблема"};
+  return ic("box", 16) + '<b>Заказ №' + o.id + '</b><span class="chip ' + (o.status === "done" ? "g" : ["problem", "rejected", "cancelled"].includes(o.status) ? "r" : "b") + '">' + (L[o.status] || o.status) + '</span><span class="sub" style="margin-left:auto">' + fmt(o.total) + '</span>';
+}
+let peerRead = 0;
+const dayL = t => { const d = new Date(t * 1000), k = x => x.toDateString(); return k(d) === k(new Date()) ? "Сегодня" : k(d) === k(new Date(Date.now() - 864e5)) ? "Вчера" : d.toLocaleDateString("ru-RU", {day:"numeric", month:"long"}); };
+const msgsH = () => {
+  if (!msgs.length) return '<div class="empty">Сообщений пока нет</div>';
+  let last = "", out = "";
+  msgs.forEach(m => {
+    const dl = dayL(m.created); if (dl !== last){ out += '<div class="dsep"><span>' + dl + '</span></div>'; last = dl; }
+    if (m.name === "Система"){ out += '<div class="sys">' + esc(m.text) + '</div>'; return; }
+    const tm = new Date(m.created * 1000).toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit"});
+    out += '<div class="msg' + (m.mine ? ' me' : '') + '">' + (m.mine ? '' : '<div class="mn">' + esc(m.name) + (m.official ? CR : '') + '</div>') + '<div class="mt">' + msgBody(m.text) + '</div><div class="mtm">' + tm + (m.mine ? ' <span class="tk' + (m.id <= peerRead ? ' rd' : '') + '">' + (m.id <= peerRead ? "✓✓" : "✓") + '</span>' : '') + '</div></div>';
+  });
+  return out;
+};
+function showZoom(src){ let z = $("zv"); if (!z){ z = document.createElement("div"); z.id = "zv"; z.onclick = () => z.classList.remove("on"); document.body.appendChild(z); } z.innerHTML = '<img src="' + src + '" alt="">'; void z.offsetWidth; z.classList.add("on"); hap(); }
+window.addEventListener("scroll", () => { const e = $("dwn"); if (e) e.classList.toggle("on", document.body.scrollHeight - scrollY - innerHeight > 500); }, {passive:true});
+let CALM = (() => { try{ return localStorage.getItem("calm") === "1"; }catch(e){ return false; } })();
+function applyCalm(){ try{ document.body.classList.toggle("calm", CALM); }catch(e){} }
+applyCalm();
 function vChats(){
   return '<h1>Чаты</h1>' + (API_URL && chats.length ? '<button class="btn alt" style="margin-bottom:10px" data-chclear="1">🧹 Очистить чаты</button>' : '') + (isAdmin ? '<div class="tools"><input class="inp" id="on" placeholder="🔎 Номер заказа (например A1B2C3)"><button class="btn" style="width:90px" data-ofind="1">Найти</button></div>' : '') + (!API_URL ? '<div class="empty">Чаты заработают после подключения API бота.</div>' : chats.length ? chats.map(c => '<div class="card" data-ch="' + esc(c.id) + '"><div class="row"><b>' + esc(c.title) + '</b>' + (c.unread ? '<span class="chip r">' + c.unread + '</span>' : '') + '</div><div class="sub" style="margin-top:4px">' + esc(prev(c.last)) + '</div></div>').join("") : '<div class="empty">Загрузка…</div>');
 }
 function vChat(){
   const c = chats.find(x => x.id === thread) || {title:"Чат"};
-  return '<button class="back" data-go="chats">‹ Чаты</button><h1>' + esc(c.title) + '</h1><div class="peer" id="peer">' + peerH() + '</div><div id="msgs">' + msgsH() + '</div><div id="ord">' + ordH() + '</div>' +
-    (c.readonly ? '' : '<div class="tools" style="position:fixed;left:12px;right:12px;bottom:calc(64px + env(safe-area-inset-bottom,0px));background:var(--bg);padding:6px 0;margin:0"><label class="btn alt" style="width:52px;padding:0;display:flex;align-items:center;justify-content:center;font-size:20px">📎<input type="file" id="fi" hidden></label><input class="inp" id="mi" placeholder="' + (thread && thread.startsWith('notify:') ? '📢 Рассылка всем пользователям' : 'Сообщение') + '"><button class="btn" style="width:70px" data-send="1">➤</button></div>');
+  return '<button class="back" data-go="chats">‹ Чаты</button><h1>' + esc(c.title) + '</h1><div class="pin" id="pin">' + pinH() + '</div><div class="peer" id="peer">' + peerH() + '</div><div id="msgs">' + msgsH() + '</div><div id="ord">' + ordH() + '</div><button class="dwn" id="dwn" data-dwn="1">' + ic("down", 20) + '</button>' +
+    (c.readonly ? '' : '<div class="tools" style="position:fixed;left:12px;right:12px;bottom:calc(64px + env(safe-area-inset-bottom,0px));background:var(--bg);padding:6px 0;margin:0"><label class="btn alt" style="width:52px;padding:0;display:flex;align-items:center;justify-content:center;font-size:20px">' + ic("clip", 20) + '<input type="file" id="fi" hidden></label><input class="inp" id="mi" placeholder="' + (thread && thread.startsWith('notify:') ? '📢 Рассылка всем пользователям' : 'Сообщение') + '"><button class="btn" style="width:70px" data-send="1">' + ic("send", 20) + '</button></div>');
 }
 async function pollChat(){
   if (view !== "chat" || !thread) return;
-  try{ const r = await api("/api/chat?thread=" + encodeURIComponent(thread)); if (r.error && !msgs.length){ tg.showAlert("Чат не найден или нет доступа"); go("chats"); return; } if (r.messages){ const n = msgs.length; msgs = r.messages; peer = r.peer || null; curOrder = r.order || null; const od = $("ord"); if (od){ od.innerHTML = ordH(); bind(od); } const pe = $("peer"); if (pe) pe.innerHTML = peerH(); const e = $("msgs"); if (e && n !== msgs.length){ e.innerHTML = msgsH(); bind(e); scrollTo(0, document.body.scrollHeight); } } }catch(e){}
+  try{ const r = await api("/api/chat?thread=" + encodeURIComponent(thread)); if (r.error && !msgs.length){ tg.showAlert("Чат не найден или нет доступа"); go("chats"); return; } if (r.messages){ const n = msgs.length; msgs = r.messages; peer = r.peer || null; peerRead = r.peer_read || 0; curOrder = r.order || null; const od = $("ord"); if (od){ od.innerHTML = ordH(); bind(od); } const pn = $("pin"); if (pn) pn.innerHTML = pinH(); const pe = $("peer"); if (pe) pe.innerHTML = peerH(); const e = $("msgs"); if (e && n !== msgs.length){ e.innerHTML = msgsH(); bind(e); scrollTo(0, document.body.scrollHeight); } } }catch(e){}
 }
 let curOrder = null, drwOpen = false, MODL = null, rejId = 0;
 function ordH(){
@@ -465,7 +507,7 @@ function ordH(){
   if (o.role === "seller" && o.status === "new") b += '<button class="btn" data-ca="take">▶️ Взять в работу</button>';
   if (o.role === "seller" && o.status === "processing") b += '<button class="btn" data-ca="done">✅ Заказ выполнен</button>';
   if (o.role === "admin" && o.status === "problem") b += '<button class="btn" data-ca="a_done">✅ Выдать деньги продавцу</button><button class="btn alt" data-ca="a_no">❌ Вернуть деньги покупателю</button>';
-  return '<div class="card drw"><div class="row" data-drw="1" style="cursor:pointer"><b>📦 Заказ №' + o.id + ' · ' + (lbl[o.status] || o.status) + '</b><span>' + (drwOpen ? "▲" : "▼") + '</span></div>' +
+  return '<div class="card drw"><div class="row" data-drw="1" style="cursor:pointer"><b>📦 Заказ №' + o.id + ' · ' + (lbl[o.status] || o.status) + '</b><span>' + ic(drwOpen ? "up" : "down", 18) + '</span></div>' + prgH(o.status, ["rejected", "cancelled", "problem"].includes(o.status)) +
     (drwOpen ? '<div class="sub" style="margin:6px 0 10px">Сумма: ' + fmt(o.total) + '</div><div class="gap">' + (b || '<div class="sub">Сейчас действий нет</div>') + '</div>' : '') + '</div>';
 }
 function chatAct(a){
@@ -651,7 +693,7 @@ function vOrders(){
     const done = DONE_ORDERS.includes(x.id) && !x.cancelled, rej = REJECTED_ORDERS.includes(x.id) && !x.cancelled && !done, S0 = {processing:["b","В работе"], delivered:["b","Ждёт вашего подтверждения"], problem:["r","Проблема"]}, st = (!x.cancelled && !done && !rej && S0[x.status]) || (x.cancelled ? ["r","Отменён"] : done ? ["g","Выполнено"] : rej ? ["r","Отклонён"] : ["b","В процессе"]);
     const fin = done || rej || x.cancelled;
     let h = '<div class="card' + (fin ? ' lp' : '') + '"' + (fin ? ' data-lp="' + x.id + '"' : '') + '><div class="row"><b>Заказ №' + x.id + '</b><span class="chip ' + st[0] + '">' + st[1] + '</span></div>' +
-      '<div class="sub" style="margin:4px 0 8px">' + esc(x.date) + '</div>' +
+      '<div class="sub" style="margin:4px 0 8px">' + esc(x.date) + '</div>' + prgH(done ? "done" : (x.status || "new"), x.cancelled || rej || x.status === "problem") +
       x.items.map(i => '<div class="row sub" style="color:var(--tx)"><span>' + esc(i.name) + ' × ' + i.qty + '</span><span>' + fmt(i.price * i.qty) + '</span></div>').join("") +
       '<div class="row" style="margin-top:8px"><span>Итого</span><b class="price">' + fmt(x.sum) + '</b></div>' + (x.seller ? '<button class="btn alt" style="margin-top:10px" data-rep="order|' + x.id + '">🚩 Пожаловаться</button>' : '');
     if (x.cancelled) h += '<div class="sub" style="margin-top:8px">Причина отмены: ' + esc(x.reason) + (x.comment ? ' — ' + esc(x.comment) : '') + '</div>';
@@ -668,7 +710,7 @@ function vOrders(){
       if (x.status === "problem") h += '<button class="btn alt" style="margin-top:8px" data-w="' + MANAGER + '">🛟 Открыть чат поддержки</button>';
     }
     return h + '</div>';
-  }).join("") : '<div class="empty">Заказов пока нет</div>');
+  }).join("") : '<div class="empty">Заказов пока нет</div><button class="btn" data-go="catalog">Перейти в каталог</button>');
 }
 function cancelOrder(id){
   const c = cComment.trim(), w = m => tg.showAlert ? tg.showAlert(m) : alert(m);
@@ -692,7 +734,7 @@ function showSplash(){
   try{
     if (!user.id || $("splash")) return;
     const s = document.createElement("div"); s.id = "splash";
-    s.innerHTML = '<div class="lg">✨</div><div class="hi">Здравствуйте,</div><div class="nm">' + esc(user.first_name || "друг") + '</div><div class="sb">' + gDay() + ' · ' + esc(SHOP_NAME) + '</div>';
+    s.innerHTML = '<div class="lg"><img src="logo.png" alt="" onerror="this.outerHTML=\'✨\'"></div><div class="hi">Здравствуйте,</div><div class="nm">' + esc(user.first_name || "друг") + '</div><div class="sb">' + gDay() + ' · ' + esc(SHOP_NAME) + '</div>';
     const off = () => { s.classList.add("out"); setTimeout(() => s.remove(), 650); };
     s.onclick = off; document.body.appendChild(s); hap(); setTimeout(off, 2300);
   }catch(e){}
@@ -1080,6 +1122,9 @@ function bind(r){
   r.querySelectorAll("[data-mr]").forEach(b => b.onclick = () => modSend("no", b.dataset.mr, ($("mrt").value || "").trim()));
   r.querySelectorAll("[data-ch]").forEach(b => b.onclick = () => openThread(b.dataset.ch));
   r.querySelectorAll("[data-ol]").forEach(b => b.onclick = e => { e.preventDefault(); tg.openLink(b.dataset.ol); });
+  r.querySelectorAll("[data-zoom]").forEach(b => b.onclick = () => showZoom(b.dataset.zoom));
+  r.querySelectorAll("[data-dwn]").forEach(b => b.onclick = () => scrollTo({top:document.body.scrollHeight, behavior:"smooth"}));
+  r.querySelectorAll("[data-calm]").forEach(b => b.onclick = () => { CALM = !CALM; try{ localStorage.setItem("calm", CALM ? "1" : "0"); }catch(e){} applyCalm(); hap(); render(); });
   r.querySelectorAll("[data-crown]").forEach(b => b.onclick = e => { e.stopPropagation(); tg.showAlert("👑 Создатель ASTERYX SHOP\n\nЭто официальный аккаунт владельца платформы."); });
   r.querySelectorAll("[data-sfo]").forEach(b => b.onclick = () => { sfo = !sfo; render(); });
   r.querySelectorAll("[data-sfav]").forEach(b => b.onclick = e => { e.stopPropagation(); const n = b.dataset.sfav; FS = FS.includes(n) ? FS.filter(x => x !== n) : [...FS, n]; try{ localStorage.setItem("favsel", JSON.stringify(FS)); }catch(_){} b.textContent = FS.includes(n) ? "♥" : "♡"; });
@@ -1149,9 +1194,9 @@ function render(){
   if (view === "catalog" && dataState === "загрузка" && !PRODUCTS.length){ $("app").innerHTML = skelH(); return; }
   const v = {catalog:vCatalog, product:vProduct, seller:vSeller, reviews:vReviews, orders:vOrders, info:vInfo, profile:vProfile, admin:vAdmin, chats:vChats, chat:vChat, modprod:vModProd, sellers:vSellers, sstats:vSStats, addprod:vAddProd, myprod:vMyProd, report:vReport}[view]();
   $("app").innerHTML = v;
-  const tabs = [["catalog","✨","Каталог"],["reviews","💬","Отзывы"],["orders","📦","Заказы"],["info","ℹ️","Инфо"],["chats","✉️","Чаты"],["profile","👤","Профиль"]];
+  const tabs = [["catalog","spark","Каталог"],["reviews","star","Отзывы"],["orders","box","Заказы"],["info","info","Инфо"],["chats","mail","Чаты"],["profile","user","Профиль"]];
   const act = (view === "product" || view === "seller" || view === "sellers" || view === "report") ? "catalog" : (view === "admin" || view === "sstats" || view === "addprod" || view === "myprod") ? "profile" : view === "chat" ? "chats" : view;
-  $("nav").innerHTML = tabs.map(t => '<button data-go="' + t[0] + '" class="' + (act === t[0] ? "on" : "") + '"><b>' + t[1] + '</b>' + t[2] + '</button>').join("");
+  $("nav").innerHTML = tabs.map(t => '<button data-go="' + t[0] + '" class="' + (act === t[0] ? "on" : "") + '"><b>' + ic(t[1]) + '</b>' + t[2] + '</button>').join("");
   bind(document);
   if (view === "admin" && adTab === "finance" && !FIN && !FIN_LOADING && !FIN_ERROR) loadFinance();
   document.querySelectorAll("[data-g]").forEach(b => b.onclick = () => adminAct(b.dataset.g, b.dataset.id));
@@ -1231,5 +1276,36 @@ h1{font-size:21px;margin:0 4px 10px}.card{padding:11px;margin-bottom:8px}
 .ach .cr::after{content:"";position:absolute;top:0;left:0;width:35%;height:100%;background:linear-gradient(100deg,transparent,#ffffff66,transparent);transform:translateX(-130%) skewX(-20deg);animation:shn 3s ease-in-out infinite;pointer-events:none}
 </style>
 <script>(function(){try{var E=["🐸","⭐","✨","🧸","💎","🪙","🔮","🌙","💜","🎮","🐸","⭐"],d=document.createElement("div");d.id="bgfx";for(var i=0;i<22;i++){var e=document.createElement("i");e.textContent=E[i%E.length];e.style.cssText="left:"+((i*37)%94)+"%;top:"+((i*53)%92)+"%;font-size:"+(22+(i*7)%30)+"px;--r:"+((i*29)%50-25)+"deg;animation-delay:-"+((i%7)*2)+"s";d.appendChild(e)}document.body.appendChild(d)}catch(x){}})();</script>
+<style id="dsg">
+body{font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
+h1,h2,.price,#nav button,.btn,.chip{font-family:Manrope,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.ic{display:block;margin:0 auto}
+#nav button b{display:block;font-size:0;line-height:0;margin-bottom:3px}
+#nav button.on b{filter:drop-shadow(0 0 6px #ffbe2acc);animation:none}
+.item::after,.card[data-sl]::after,.card[data-ch]::after{display:none!important;animation:none!important}
+.empty::before{content:"";display:block;width:54px;height:54px;margin:0 auto 10px;background:var(--ac);opacity:.85;-webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M21 8l-9-5-9 5v8l9 5 9-5z'/><path d='M3 8l9 5 9-5M12 13v8'/></svg>") center/contain no-repeat;mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M21 8l-9-5-9 5v8l9 5 9-5z'/><path d='M3 8l9 5 9-5M12 13v8'/></svg>") center/contain no-repeat}
+.empty .btn{margin-top:14px}
+.wl .lg img,#splash .lg img{width:96px;height:96px;border-radius:24px;box-shadow:0 0 34px #ffbe2a66}
+.prg{display:flex;align-items:center;margin:12px 4px 2px}
+.prg i{width:12px;height:12px;border-radius:50%;background:var(--sf2);border:2px solid #ffffff2a;flex:none}
+.prg u{height:2px;flex:1;background:#ffffff22}
+.prg i.d{background:var(--gold);border-color:var(--gold)}.prg u.d{background:var(--gold)}
+.prg i.cur{box-shadow:0 0 0 4px #ffc94d33,0 0 12px #ffc94d99;animation:pulse 2s ease-in-out infinite}
+.prgl{display:flex;justify-content:space-between;font-size:10px;color:var(--mu);margin:4px 0 6px}
+.pin{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:8px;padding:8px 12px;margin:0 0 8px;border-radius:14px;background:#151318ee;backdrop-filter:blur(10px);border:1px solid #ffffff14;font-size:13px}.pin:empty{display:none}
+.msg{max-width:82%;margin:4px 0;padding:8px 11px 5px;border-radius:16px 16px 16px 4px;background:var(--sf);border:1px solid #ffffff14;font-size:14px;line-height:1.35;word-break:break-word;animation:rise .25s both}
+.msg .mt{white-space:pre-wrap}
+.msg.me{margin-left:auto;border-radius:16px 16px 4px 16px;background:linear-gradient(135deg,#3a2a08,#6b4a0c);border-color:#ffcf4a55}
+.mn{font-size:11px;font-weight:700;color:var(--gold);margin-bottom:2px}
+.mtm{font-size:10px;opacity:.6;text-align:right;margin-top:2px}.tk{letter-spacing:-2px}.tk.rd{color:#7ad7ff;opacity:1}
+.dsep{text-align:center;margin:12px 0 6px}.dsep span{font-size:11px;padding:3px 10px;border-radius:999px;background:#ffffff12;color:var(--mu)}
+.sys{text-align:center;font-size:12px;color:var(--mu);margin:8px 18px;line-height:1.35}
+.dwn{position:fixed;right:16px;bottom:calc(128px + env(safe-area-inset-bottom,0px));width:42px;height:42px;border-radius:50%;border:1px solid #ffcf4a66;background:#151318f2;color:var(--gold);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;z-index:6}.dwn.on{opacity:1;pointer-events:auto}
+#zv{position:fixed;inset:0;z-index:99;background:#000d;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}#zv.on{opacity:1;pointer-events:auto}#zv img{max-width:96vw;max-height:92vh;border-radius:12px}
+.calm *,.calm *::before,.calm *::after{animation:none!important;transition:none!important}.calm #snow,.calm #garland,.calm #bgfx{display:none}
+[data-theme=light] .msg{background:#fff;border-color:#0000001a}[data-theme=light] .msg.me{background:linear-gradient(135deg,#ffe9a8,#ffd466);color:#2b1e00;border-color:#d9a82a}
+[data-theme=light] .pin,[data-theme=light] .dwn{background:#fffffff2;border-color:#0000001a}
+@media (max-width:360px){#nav button{font-size:10px}.item .name{font-size:12px}.btn{font-size:14px}.msg{max-width:90%}}
+</style>
 </body>
 </html>
