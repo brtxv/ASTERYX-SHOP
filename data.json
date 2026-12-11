@@ -17,6 +17,15 @@
    "emoji": "🛒",
    "seller": "icerbis",
    "id": 2
+  },
+  {
+   "name": "Stars",
+   "price": 500,
+   "game": "Telegram",
+   "cat": "Stars",
+   "emoji": "🛒",
+   "seller": "icerbis",
+   "id": 3
   }
  ],
  "reviews": [],
