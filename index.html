@@ -430,7 +430,7 @@ function clearOrders(){
 
 function vWelcome(){
   const nm = user.first_name || "";
-  if (!user.id) return '<div class="wl"><div class="lg"><img src="logo.png" alt="" onerror="this.outerHTML='✨'"></div><h1>ASTERYX SHOP</h1><div class="sub">Откройте магазин через Telegram, чтобы войти.</div><button class="btn" data-ext="1">Открыть в Telegram</button></div>';
+  if (!user.id) return '<div class="wl"><div class="lg"><img src="logo.png" alt="" onerror="this.outerHTML=\'✨\'"></div><h1>ASTERYX SHOP</h1><div class="sub">Откройте магазин через Telegram, чтобы войти.</div><button class="btn" data-ext="1">Открыть в Telegram</button></div>';
   return '<div class="wl"><div class="av"><div class="ava">' + (user.photo_url ? '<img src="' + esc(user.photo_url) + '" alt="">' : esc((nm || "A")[0].toUpperCase())) + '</div></div><h1>ASTERYX SHOP</h1>' +
     '<div style="font-size:19px;font-weight:800">Привет, ' + esc(nm || "друг") + '!</div><div class="sub" style="max-width:290px">Войдите через Telegram: мы получим только ваше имя и ник. Пароли и регистрация не нужны.</div>' +
     '<button class="btn" style="max-width:320px" data-login="1">✈️ Подтвердить вход через Telegram</button></div>';
@@ -787,7 +787,7 @@ function gamesH(){
   return '<div class="grid gm">' + GAMES.map(g => '<div class="item" data-gm="' + esc(g.name) + '"><div class="pic">' + (g.img ? '<img src="' + esc(fixImg(g.img)) + '" referrerpolicy="no-referrer" alt="" loading="lazy">' : esc(g.emoji || "🎮")) + '</div><div class="info"><div class="name"><b>' + esc(g.name) + '</b></div><div class="sub">Товаров: ' + PRODUCTS.filter(p => gameOf(p) === g.name).length + '</div></div></div>').join("") + '</div>';
 }
 const homeNow = () => !gm && !q && !favOnly && quickFilter === "all";
-const bannerH = () => BANNERS.length ? '<div class="bn" id="bn"><div class="bt" id="bt">' + BANNERS.map((b, n) => '<div class="bs"' + (b.url ? ' data-bu="' + n + '"' : '') + '>' + (b.img ? '<img src="' + esc(fixImg(b.img)) + '" referrerpolicy="no-referrer" alt="" onerror="this.style.display='none'">' : '') + ((b.title || b.text) ? '<div class="cap"><b>' + esc(b.title || "") + '</b><span>' + esc(b.text || "") + '</span></div>' : '') + '</div>').join("") + '</div>' + (BANNERS.length > 1 ? '<div class="bg">' + BANNERS.map(() => '<i></i>').join("") + '</div>' : '') + '</div>' : '';
+const bannerH = () => BANNERS.length ? '<div class="bn" id="bn"><div class="bt" id="bt">' + BANNERS.map((b, n) => '<div class="bs"' + (b.url ? ' data-bu="' + n + '"' : '') + '>' + (b.img ? '<img src="' + esc(fixImg(b.img)) + '" referrerpolicy="no-referrer" alt="" onerror="this.style.display=\'none\'">' : '') + ((b.title || b.text) ? '<div class="cap"><b>' + esc(b.title || "") + '</b><span>' + esc(b.text || "") + '</span></div>' : '') + '</div>').join("") + '</div>' + (BANNERS.length > 1 ? '<div class="bg">' + BANNERS.map(() => '<i></i>').join("") + '</div>' : '') + '</div>' : '';
 const bodyH = () => homeNow() ? gamesH() : listH();
 let bTimer = null;
 function initBanner(){
@@ -890,10 +890,7 @@ function cancelOrder(id){
   if (!cReason) return w("Выберите причину отмены");
   if (cReason === "Другое" && !c) return w("Опишите причину в комментарии");
   const o = load(), x = o.find(i => i.id === id); if (!x) return;
-  const t = "Отмена заказа №" + id + "
-Причина: " + cReason + (c ? "
-Комментарий: " + c : "") + (user.username ? "
-Мой ник: @" + user.username : "");
+  const t = "Отмена заказа №" + id + "\nПричина: " + cReason + (c ? "\nКомментарий: " + c : "") + (user.username ? "\nМой ник: @" + user.username : "");
   if (API_URL){
     api("/api/cancel", {id, reason:cReason, comment:c}).then(r => {
       if (r.error) return w(r.error);
@@ -910,7 +907,7 @@ function showSplash(){
   try{
     if (!user.id || $("splash")) return;
     const s = document.createElement("div"); s.id = "splash";
-    s.innerHTML = '<div class="lg"><img src="logo.png" alt="" onerror="this.outerHTML='✨'"></div><div class="hi">Здравствуйте,</div><div class="nm">' + esc(user.first_name || "друг") + '</div><div class="sb">' + gDay() + ' · ' + esc(SHOP_NAME) + '</div>';
+    s.innerHTML = '<div class="lg"><img src="logo.png" alt="" onerror="this.outerHTML=\'✨\'"></div><div class="hi">Здравствуйте,</div><div class="nm">' + esc(user.first_name || "друг") + '</div><div class="sb">' + gDay() + ' · ' + esc(SHOP_NAME) + '</div>';
     const off = () => { s.classList.add("out"); setTimeout(() => s.remove(), 550); };
     s.onclick = off; document.body.appendChild(s); hap(); setTimeout(off, 2000);
   }catch(e){}
@@ -1050,7 +1047,7 @@ function vAdmin(){
   if (!isAdmin) return '<div class="empty">Нет доступа</div>';
   const i = (id, ph, t, v) => '<input class="inp" id="' + id + '" placeholder="' + ph + '"' + (t ? ' inputmode="' + t + '"' : '') + (v ? ' value="' + esc(v) + '"' : '') + '>';
   const opts = (a, sel) => a.map(x => '<option' + (x === sel ? ' selected' : '') + '>' + esc(x) + '</option>').join("");
-  const th = (img, em) => '<div class="th">' + (img ? '<img src="' + esc(fixImg(img)) + '" referrerpolicy="no-referrer" alt="" onerror="this.style.display='none'">' : esc(em || "")) + '</div>';
+  const th = (img, em) => '<div class="th">' + (img ? '<img src="' + esc(fixImg(img)) + '" referrerpolicy="no-referrer" alt="" onerror="this.style.display=\'none\'">' : esc(em || "")) + '</div>';
   const ib = (g, id, ic, r) => '<button class="ib' + (r ? ' r' : '') + '" data-g="' + g + '" data-id="' + esc(id) + '">' + ic + '</button>';
   const empty = t => '<div class="sub">' + t + '</div>';
   const key = !!tokGet(), tabs = [["stat","📊","Сводка"],["finance","💰","Финансы"],["ord","📦","Заказы"],["prod","🛍","Товары"],["rev","💬","Отзывы"],["bn","🖼","Баннеры"],["set","⚙️","Ещё"]];
