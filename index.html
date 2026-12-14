@@ -289,6 +289,34 @@ details div,.tx{font-size:13.5px;line-height:1.5;color:var(--mu);margin-top:6px}
 body.wtr #app{margin-top:12px}
 .calm *,.calm *::before,.calm *::after{animation:none!important;transition:none!important}.calm #snow,.calm #garland{display:none}
 @media (max-width:360px){#nav button{font-size:10px}.item .name{font-size:12px}.btn{font-size:13.5px}.msg{max-width:90%}}
+
+/* ===== FX: живой интерфейс ===== */
+#nav::before{content:"";position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/6);border-radius:16px;background:linear-gradient(180deg,rgba(255,190,46,.24),rgba(255,190,46,.07));box-shadow:inset 0 0 0 1px var(--line);transform:translateX(calc(var(--i,0)*100%));transition:transform .42s cubic-bezier(.3,1.45,.5,1)}
+#nav button{position:relative;z-index:1}
+#nav button:active b{transform:scale(.8)}
+#nav button b{transition:transform .18s}
+#nav button.pop b{animation:fxpop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes fxpop{0%{transform:scale(.6)}60%{transform:translateY(-4px) scale(1.18)}100%{transform:none}}
+#app.in-r>*:not(.tools):not(.dwn):not(.grid),#app.in-l>*:not(.tools):not(.dwn):not(.grid),#app.in-r .grid>*,#app.in-l .grid>*,#app.in-r #list>*:not(.grid),#app.in-l #list>*:not(.grid){animation:fxin .36s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--n,0)*45ms + var(--t,0ms))}
+#app{--x:28px}#app.in-l{--x:-28px}
+@keyframes fxin{from{opacity:0;transform:translateX(var(--x))}}
+#app>*:nth-child(2),.grid>*:nth-child(2){--n:1}#app>*:nth-child(3),.grid>*:nth-child(3){--n:2}#app>*:nth-child(4),.grid>*:nth-child(4){--n:3}#app>*:nth-child(5),.grid>*:nth-child(5){--n:4}#app>*:nth-child(n+6),.grid>*:nth-child(n+6){--n:5}
+.card[data-ch]{position:relative;padding:13px 14px 13px 68px;min-height:70px;cursor:pointer}
+.card[data-ch]::before{content:attr(data-l);position:absolute;left:12px;top:50%;margin-top:-22px;width:44px;height:44px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800;color:#fff;background:linear-gradient(140deg,hsl(var(--h) 70% 58%),hsl(calc(var(--h) + 40) 65% 38%))}
+.card[data-ch] .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card[data-ch] .chip.r{background:var(--rd);color:#fff;animation:fxbeat 1.8s ease 3}
+@keyframes fxbeat{15%{transform:scale(1.22)}30%{transform:none}}
+.card[data-ch]:active,.mn:active,.item:active{border-color:var(--gold);transform:scale(.96)}
+.msg.new{animation:fxmsg .32s cubic-bezier(.3,1.4,.5,1) backwards;animation-delay:calc(var(--m,0)*35ms);transform-origin:left bottom}
+.msg.me.new{transform-origin:right bottom}
+@keyframes fxmsg{from{opacity:0;transform:translateY(14px) scale(.85)}}
+[data-send].fly svg{animation:fxfly .45s ease}
+@keyframes fxfly{45%{transform:translate(14px,-14px);opacity:0}46%{transform:translate(-12px,12px);opacity:0}}
+.rip{position:fixed;width:90px;height:90px;margin:-45px 0 0 -45px;border-radius:50%;pointer-events:none;z-index:50;background:radial-gradient(circle,rgba(255,207,74,.45),transparent 68%);animation:fxrip .5s ease-out forwards}
+@keyframes fxrip{from{transform:scale(.2)}to{transform:scale(1.7);opacity:0}}
+.sk{background:linear-gradient(100deg,var(--sf) 30%,var(--sf2) 50%,var(--sf) 70%);background-size:220% 100%;border-radius:16px;animation:fxsk 1.2s linear infinite}
+@keyframes fxsk{to{background-position:-220% 0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.rip{display:none}}
 </style>
 </head>
 <body>
@@ -1439,6 +1467,55 @@ const _go0 = go; go = function(v, id){
   if (v === "sstats") api("/api/seller/stats").then(r => { STAT = r; if (view === "sstats") render(); }).catch(() => {});
   if (v === "modprod"){ MODL = null; rejId = 0; api("/api/admin/pending").then(r => { MODL = r.products || []; if (view === "modprod") render(); }).catch(() => {}); }
 };
+
+/* ===== FX: переходы, чаты, отклик ===== */
+(() => {
+  const ORDER = ["catalog","reviews","orders","info","chats","profile"], appEl = $("app"), nav = $("nav");
+  let key = "", tab = 0, t0 = 0, seen = 0;
+  const still = () => CALM || matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const decorate = () => appEl.querySelectorAll(".card[data-ch]").forEach(c => {
+    const name = (c.querySelector("b").textContent.match(/[\p{L}\p{N}]/u) || ["#"])[0];
+    c.dataset.l = name.toUpperCase();
+    c.style.setProperty("--h", [...c.dataset.ch].reduce((a, x) => (a * 31 + x.charCodeAt(0)) % 360, 7));
+  });
+  const bubbles = () => {
+    if (view !== "chat") return;
+    const m = appEl.querySelectorAll("#msgs .msg"), from = seen ? seen : Math.max(0, m.length - 8);
+    if (m.length > seen) m.forEach((x, i) => { if (i >= from){ x.style.setProperty("--m", i - from); x.classList.add("new"); } });
+    seen = m.length;
+  };
+  const _render = render;
+  render = function(){
+    _render();
+    const i = [...nav.children].findIndex(b => b.classList.contains("on"));
+    const k = [view, cur, gm, view === "chat" ? thread : "", view === "chats" && chats.length > 0].join("|");
+    if (k !== key){
+      const back = i >= 0 && i < tab;
+      appEl.classList.remove("in-r", "in-l"); void appEl.offsetWidth;
+      appEl.classList.add(back ? "in-l" : "in-r");
+      key = k; t0 = Date.now(); seen = 0;
+    }
+    const dt = Date.now() - t0;
+    appEl.style.setProperty("--t", -dt + "ms");
+    if (dt > 700) appEl.classList.remove("in-r", "in-l");
+    if (i >= 0){
+      nav.style.setProperty("--i", i);
+      if (i !== tab) nav.children[i].classList.add("pop");
+      tab = i;
+    }
+    decorate(); bubbles();
+  };
+  new MutationObserver(bubbles).observe(appEl, {childList:true, subtree:true});
+  document.addEventListener("pointerdown", e => {
+    const el = e.target.closest && e.target.closest(".btn,.item,.mn,.chips button,#nav button,.ib,.back,[data-ch],[data-sl]");
+    if (!el || still()) return;
+    const r = document.createElement("i"); r.className = "rip";
+    r.style.left = e.clientX + "px"; r.style.top = e.clientY + "px";
+    document.body.appendChild(r); setTimeout(() => r.remove(), 550);
+    if (el.dataset.send){ el.classList.add("fly"); setTimeout(() => el.classList.remove("fly"), 500); }
+  }, {passive:true});
+})();
+
 render(); heartbeat(); applyWinter(); if (WELCOMED){ visitsRec(); showSplash(); }
 loadData(); loadSrv(); syncApi().then(render).then(deepLink);
 </script>
