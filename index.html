@@ -676,8 +676,8 @@ function pubH(){
   return '<h2 style="margin:16px 2px 8px">В каталоге (товары продавцов)</h2>' + (SRVP.length ? SRVP.map(p => '<div class="card row"><div><b>' + esc(p.name) + '</b><div class="sub">@' + esc(p.seller) + ' · ' + fmt(p.price) + '</div></div><button class="btn alt" style="width:auto;padding:8px 14px" data-pdl="' + p.rid + '">🗑 Убрать</button></div>').join("") : '<div class="empty">Опубликованных товаров продавцов пока нет</div>');
 }
 function deepLink(){
-  try{ const q = new URLSearchParams(location.search), o = q.get("o"), m = q.get("mod"), d = q.get("dmn");
-    if (o) openThread("order:" + o.toUpperCase()); else if (m && isAdmin) go("modprod"); else if (d) chat(d);
+  try{ const q = new URLSearchParams(location.search), o = q.get("o"), m = q.get("mod"), d = q.get("dmn"), sl = q.get("sell");
+    if (o) openThread("order:" + o.toUpperCase()); else if (m && isAdmin) go("modprod"); else if (sl && !isAdmin) go("addprod"); else if (d) chat(d);
   }catch(e){}
 }
 async function doSend(t, i){
