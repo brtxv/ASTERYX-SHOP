@@ -1596,7 +1596,6 @@ vWelcome = () => '<div class="land"><div class="art"><img src="data:image/jpeg;b
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-web]"); if (!b) return;
     if (b.dataset.web === "out"){ try{ localStorage.removeItem(SKEY); }catch(x){} location.reload(); return; }
-    if (b.dataset.web === "in") return alert("Вход через Telegram скоро появится. Пока войдите через Google.");
     const n = Array.from(crypto.getRandomValues(new Uint8Array(12)), x => x.toString(36)).join("").slice(0, 24);
     try{ sessionStorage.setItem("asx_n", n); }catch(x){}
     location.href = API_URL + (b.dataset.web === "google" ? "/api/web/google?n=" : "/api/web/start?n=") + n;
